@@ -2,14 +2,46 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
+import { locations } from "../data/locations";
 
-type Spot = { id: string; category: string; title: string; region: string; status: boolean };
 const categories = [
-  ["collectibles","Sammelobjekte","🏆"],["easter-eggs","Easter Eggs & Geheimnisse","👽"],
-  ["vehicles","Fahrzeuge","🚗"],["weapons","Waffen","🔫"],["properties","Immobilien","🏠"],
-  ["activities","Aktivitäten & Herausforderungen","🎯"],["animals","Tiere & Natur","🦩"],
-  ["missions","Missionen","🎬"],["money","Geld & Überfälle","💰"],["custom","Eigene Markierungen","📍"]
+  ["collectibles","Sammelobjekte","🏆"],
+  ["easter-eggs","Easter Eggs & Geheimnisse","👽"],
+  ["vehicles","Fahrzeuge","🚗"],
+  ["weapons","Waffen","🔫"],
+  ["loot","Loot & Safes","💰"],
+  ["random-events","Zufallsereignisse","🎭"],
+  ["properties","Immobilien","🏠"],
+  ["activities","Aktivitäten & Herausforderungen","🎯"],
+  ["animals","Tiere & Natur","🦩"],
+  ["missions","Missionen","🎬"],
+  ["money","Geld & Überfälle","💵"],
+  ["shops","Geschäfte & Orte","🏪"],
+  ["corrections","Kartenkorrekturen","🧭"],
+  ["custom","Eigene Markierungen","📍"]
 ] as const;
+
+const categoryNames: Record<string,string> = Object.fromEntries(
+  categories.map(([id,label]) => [id,label])
+);
+const aliasCategories: Record<string,string[]> = {
+  collectibles:["collectibles"],
+  "easter-eggs":["easter-eggs"],
+  vehicles:["vehicles"],
+  weapons:["weapons"],
+  loot:["loot"],
+  "random-events":["random-events"],
+  properties:["properties"],
+  activities:["activities"],
+  animals:["animals"],
+  missions:["missions"],
+  money:["money"],
+  shops:["shops"],
+  corrections:["corrections"],
+  custom:["custom"]
+};
+
+type ProgressFilter = "all" | "open" | "done";
 
 export default function Home() {
   const [tab,setTab] = useState("karte");
@@ -19,18 +51,22 @@ export default function Home() {
   const [message,setMessage] = useState("Noch nicht mit einem Konto verbunden.");
   const [selected,setSelected] = useState<string>("all");
   const [search,setSearch] = useState("");
-  const [spots,setSpots] = useState<Spot[]>([]);
+  const [progressFilter,setProgressFilter] = useState<ProgressFilter>("all");
   const [found,setFound] = useState<Record<string,boolean>>({});
   const [mode,setMode] = useState<"2d"|"3d">("2d");
 
   useEffect(() => {
-    const saved = localStorage.getItem("leonida-progress");
-    if (saved) setFound(JSON.parse(saved));
+    try {
+      const saved = localStorage.getItem("leonida-progress");
+      if (saved) setFound(JSON.parse(saved));
+    } catch {
+      setMessage("Lokaler Fortschritt konnte nicht gelesen werden.");
+    }
     if (!supabase) return;
     supabase.auth.getSession().then(({data}) => setUser(data.session?.user.email ?? null));
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user.email ?? null);
-      if (session?.user) loadProgress(session.user.id);
+      if (session?.user) void loadProgress(session.user.id);
     });
     return () => listener.subscription.unsubscribe();
   }, []);
@@ -68,22 +104,27 @@ export default function Home() {
     if (error) { setMessage("Synchronisierung konnte nicht geladen werden: "+error.message); return; }
     const next: Record<string,boolean> = {};
     data?.forEach(row => next[row.location_id] = row.found);
-    setFound(next); localStorage.setItem("leonida-progress",JSON.stringify(next));
+    setFound(next);
+    localStorage.setItem("leonida-progress",JSON.stringify(next));
     setMessage("Fortschritt mit deinem Konto synchronisiert.");
   }
 
   async function auth(action:"login"|"signup") {
-    if (!supabase) { setMessage("Bitte zuerst Supabase-Projekt und .env.local einrichten (siehe README)."); return; }
+    if (!supabase) { setMessage("Supabase ist für dieses Deployment nicht eingerichtet."); return; }
     const result = action === "signup"
       ? await supabase.auth.signUp({email,password})
       : await supabase.auth.signInWithPassword({email,password});
     setMessage(result.error?.message ?? (action==="signup" ? "Registrierung gestartet. Prüfe ggf. deine E-Mails." : "Angemeldet."));
-    if (result.data.user) { setUser(result.data.user.email ?? null); await loadProgress(result.data.user.id); }
+    if (result.data.user) {
+      setUser(result.data.user.email ?? null);
+      await loadProgress(result.data.user.id);
+    }
   }
 
   async function toggle(id:string) {
     const next = {...found,[id]:!found[id]};
-    setFound(next); localStorage.setItem("leonida-progress",JSON.stringify(next));
+    setFound(next);
+    localStorage.setItem("leonida-progress",JSON.stringify(next));
     if (!supabase) return;
     const {data} = await supabase.auth.getUser();
     if (!data.user) return;
@@ -93,44 +134,173 @@ export default function Home() {
     if (error) setMessage("Lokal gespeichert; Cloud-Sync fehlgeschlagen: "+error.message);
   }
 
-  const visible = useMemo(() => spots.filter(s =>
-    (selected==="all" || s.category===selected) &&
-    (s.title.toLowerCase().includes(search.toLowerCase()) || s.region.toLowerCase().includes(search.toLowerCase()))
-  ),[spots,selected,search]);
+  const visible = useMemo(() => locations.filter(item => {
+    const matchesCategory = selected==="all" ||
+      (aliasCategories[selected] ?? [selected]).includes(item.category);
+    const q = search.trim().toLowerCase();
+    const matchesSearch = !q || [
+      item.title,item.region,item.locationDetail,item.howToFind,item.category
+    ].some(value => value.toLowerCase().includes(q));
+    const matchesProgress = progressFilter==="all" ||
+      (progressFilter==="done" ? !!found[item.id] : !found[item.id]);
+    return matchesCategory && matchesSearch && matchesProgress;
+  }),[selected,search,progressFilter,found]);
+
+  const foundCount = locations.filter(item => found[item.id]).length;
+  const completion = locations.length ? Math.round(foundCount / locations.length * 100) : 0;
 
   return <main className="shell">
     <header className="top">
-      <div><div className="eyebrow">FAN PROJECT · PLAYSTATION 5 · DEUTSCH</div><h1>LEONIDA <em>100%</em></h1><p>Dein ultimativer Begleiter durch Vice City und den Staat Leonida.</p></div>
-      <div className="account"><span className="liveDot"/>{user ? user : "Gastmodus"}<button onClick={async()=>{if(supabase && user) await supabase.auth.signOut();setUser(null);setMessage("Abgemeldet.");}}>Abmelden</button></div>
-    </header>
-    <section className="heroStats">
-      <div><small>Dein Fortschritt</small><strong>{Object.values(found).filter(Boolean).length}</strong><span>markierte Fundorte</span></div>
-      <div><small>Synchronisierung</small><strong>{user?"LIVE":"—"}</strong><span>{user?"Konto verbunden":"Anmelden für Cloud-Sync"}</span></div>
-      <div><small>Karten-Layer</small><strong>10</strong><span>Kategorien geplant</span></div>
-    </section>
-    <nav className="tabs">
-      {["karte","fortschritt","konto","quellen"].map(t=><button className={tab===t?"selected":""} onClick={()=>setTab(t)} key={t}>{({karte:"Karte",fortschritt:"Mein Fortschritt",konto:"Konto & Sync",quellen:"Daten & Quellen"} as Record<string,string>)[t]}</button>)}
-    </nav>
-    {tab==="karte" && <section className="mapLayout">
-      <aside className="side">
-        <h2>Leonida-Karte</h2><p className="hint">Fundorte suchen und Kategorien auswählen.</p>
-        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Fundort oder Region suchen …"/>
-        <div className="categoryList">
-          <button className={selected==="all"?"cat active":"cat"} onClick={()=>setSelected("all")}>✦ Alle Kategorien</button>
-          {categories.map(([id,label,emoji])=><button key={id} className={selected===id?"cat active":"cat"} onClick={()=>setSelected(id)}><span>{emoji}</span>{label}</button>)}
-        </div>
-        <p className="hint">Die eingebettete Community-Karte enthält ihre eigenen Fundort-Layer. Diese Liste wird in der nächsten Ausbaustufe direkt mit den Kartendaten verbunden.</p>
-      </aside>
-      <div className="mapFrame">
-        <div className="mapToolbar"><div><b>LEONIDA / INTERAKTIVE KARTE</b><span>Community-Kartendaten · mit Quellenangabe</span></div><div className="switch"><button className={mode==="2d"?"on":""} onClick={()=>setMode("2d")}>2D</button><button className={mode==="3d"?"on":""} onClick={()=>setMode("3d")}>3D</button></div></div>
-        {mode==="2d" ? <iframe title="GTA VI Leonida Community-Karte" src="https://gta6.fbritoferreira.com/?embed=1&lang=de" loading="lazy" allowFullScreen/> :
-          <div className="future3d"><div className="sunset">LEONIDA / 3D VIEW</div><h2>3D-Ansicht in Entwicklung</h2><p>Die verfügbare offene Leonida-Karte liefert detaillierte 2D-Kartendaten und Rasterkacheln. Echte 3D-Gebäudemodelle sind darin nicht enthalten. Wir ergänzen eine räumliche Perspektive erst mit verlässlichen 3D-Daten, statt eine falsche 3D-Stadt vorzutäuschen.</p><button onClick={()=>setMode("2d")}>Zur 2D-Karte</button></div>}
-        <div className="mapCredit">Kartendaten: Open GTA 6 Map · CC BY 4.0 · Unabhängiges Fanprojekt</div>
+      <div>
+        <div className="eyebrow">FAN PROJECT · PLAYSTATION 5 · DEUTSCH</div>
+        <h1>LEONIDA <em>100%</em></h1>
+        <p>Dein ultimativer Begleiter durch Vice City und den Staat Leonida.</p>
       </div>
+      <div className="account"><span className="liveDot"/>{user ? user : "Gastmodus"}
+        <button onClick={async()=>{if(supabase && user) await supabase.auth.signOut();setUser(null);setMessage("Abgemeldet.");}}>Abmelden</button>
+      </div>
+    </header>
+
+    <section className="heroStats">
+      <div><small>Dein Fortschritt</small><strong>{foundCount} / {locations.length}</strong><span>bestätigte Katalogeinträge abgehakt</span></div>
+      <div><small>Synchronisierung</small><strong>{user?"LIVE":"—"}</strong><span>{user?"Konto verbunden":"Anmelden für Cloud-Sync"}</span></div>
+      <div><small>Geprüfte Daten</small><strong>{locations.length}</strong><span>Einträge mit Quellenangabe</span></div>
+    </section>
+
+    <nav className="tabs">
+      {["karte","fortschritt","konto","quellen"].map(t=>
+        <button className={tab===t?"selected":""} onClick={()=>setTab(t)} key={t}>
+          {({karte:"Karte & Fundorte",fortschritt:"Mein Fortschritt",konto:"Konto & Sync",quellen:"Daten & Quellen"} as Record<string,string>)[t]}
+        </button>
+      )}
+    </nav>
+
+    {tab==="karte" && <>
+      <section className="mapLayout">
+        <aside className="side">
+          <h2>Leonida-Karte</h2>
+          <p className="hint">Die Quellkarte und der LEONIDA-Katalog sind getrennt. Kategorien filtern den Katalog unter der Karte.</p>
+          <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Fundort, Region oder Hinweis suchen …"/>
+          <div className="categoryList">
+            <button className={selected==="all"?"cat active":"cat"} onClick={()=>setSelected("all")}>✦ Alle Kategorien <small>{locations.length}</small></button>
+            {categories.map(([id,label,emoji])=>
+              <button key={id} className={selected===id?"cat active":"cat"} onClick={()=>setSelected(id)}>
+                <span>{emoji}</span>{label}
+                <small>{locations.filter(item => item.category===id).length}</small>
+              </button>
+            )}
+          </div>
+          <p className="hint">Die 3D-Ansicht bleibt als gekennzeichnete Vorschau bestehen; echte 3D-Gebäudemodelle sind noch nicht verfügbar.</p>
+        </aside>
+
+        <div className="mapFrame">
+          <div className="mapToolbar">
+            <div><b>LEONIDA / INTERAKTIVE KARTE</b><span>Community-Kartendaten · Quellenangabe bleibt sichtbar</span></div>
+            <div className="switch">
+              <button className={mode==="2d"?"on":""} onClick={()=>setMode("2d")}>2D</button>
+              <button className={mode==="3d"?"on":""} onClick={()=>setMode("3d")}>3D</button>
+            </div>
+          </div>
+          {mode==="2d" ?
+            <iframe title="GTA VI Leonida Community-Karte" src="https://gta6.fbritoferreira.com/?embed=1&lang=de" loading="lazy" allowFullScreen/> :
+            <div className="future3d">
+              <div className="sunset">LEONIDA / 3D VIEW</div>
+              <h2>3D-Ansicht in Entwicklung</h2>
+              <p>Die verfügbare offene Leonida-Karte liefert detaillierte 2D-Kartendaten und Rasterkacheln. Echte 3D-Gebäudemodelle sind darin nicht enthalten. Wir ergänzen eine räumliche Perspektive erst mit verlässlichen 3D-Daten, statt eine falsche 3D-Stadt vorzutäuschen.</p>
+              <button onClick={()=>setMode("2d")}>Zur 2D-Karte</button>
+            </div>
+          }
+          <div className="mapCredit">Kartendaten: Open GTA 6 Map · CC BY 4.0 · Unabhängiges Fanprojekt</div>
+        </div>
+      </section>
+
+      <section className="catalog">
+        <div className="catalogHeading">
+          <div><div className="eyebrow">LEONIDA-DATENBANK</div><h2>Bestätigte Fundorte</h2>
+            <p className="hint">{visible.length} von {locations.length} Einträgen · geprüft am 21.12.2026</p>
+          </div>
+          <div className="progressPills">
+            <button className={progressFilter==="all"?"selected":""} onClick={()=>setProgressFilter("all")}>Alle</button>
+            <button className={progressFilter==="open"?"selected":""} onClick={()=>setProgressFilter("open")}>Offen</button>
+            <button className={progressFilter==="done"?"selected":""} onClick={()=>setProgressFilter("done")}>Erledigt</button>
+          </div>
+        </div>
+        {visible.length===0 ? <p className="emptyState">Keine passenden Fundorte gefunden. Suche ändern oder eine andere Kategorie wählen.</p> :
+          <div className="locationGrid">
+            {visible.map(item=><article className={found[item.id]?"locationCard done":"locationCard"} key={item.id}>
+              <div className="locationTop">
+                <span className="categoryTag">{categoryNames[item.category] ?? item.category}</span>
+                <span className="verifiedTag">✓ Bestätigt</span>
+              </div>
+              <h3>{item.title}</h3>
+              <p className="region">📍 {item.region}</p>
+              <p>{item.locationDetail}</p>
+              <details>
+                <summary>Fundanleitung & Prüfdetails</summary>
+                <p>{item.howToFind}</p>
+                <p className="sourceMeta"><b>Quellenprüfung:</b> {item.verification}</p>
+                <p className="sourceMeta"><b>Quelle:</b> {item.sourceName} · {item.sourceStatus}</p>
+                {item.firstSeenDate && <p className="sourceMeta"><b>Erstveröffentlicht / aktualisiert:</b> {item.firstSeenDate}</p>}
+                <p className="sourceMeta"><b>Zuletzt geprüft:</b> {item.checkedAt}</p>
+                {item.mapX!==null && item.mapY!==null && <p className="sourceMeta"><b>Kartenkoordinaten:</b> X {item.mapX}, Y {item.mapY}</p>}
+                <div className="sourceLinks">
+                  <a href={item.sourceUrl} target="_blank" rel="noreferrer">Quelle öffnen ↗</a>
+                  <a href={item.mapUrl} target="_blank" rel="noreferrer">Karten-Pin öffnen ↗</a>
+                </div>
+              </details>
+              <div className="cardActions">
+                <span>{found[item.id]?"Als gefunden markiert":"Noch offen"}</span>
+                <button className={found[item.id]?"markButton marked":"markButton"} onClick={()=>void toggle(item.id)}>
+                  {found[item.id]?"✓ Gefunden":"Als gefunden markieren"}
+                </button>
+              </div>
+            </article>)}
+          </div>
+        }
+        <p className="catalogFootnote">„Bestätigt“ bedeutet: Die verlinkte Community-Quelle kennzeichnet den Eintrag als bestätigt/verifiziert oder dokumentiert mehrere nachvollziehbare Nachweise. Das ist keine offizielle Rockstar-Bestätigung. Nicht verifizierte Hinweise werden nicht als Fundorte geführt.</p>
+      </section>
+    </>}
+
+    {tab==="fortschritt" && <section className="content">
+      <h2>Mein Fortschritt</h2>
+      <p className="hint">Deine persönlichen Markierungen werden lokal gespeichert. Nach Anmeldung werden sie mit deinem Konto synchronisiert.</p>
+      <div className="progressBox">
+        <b>{foundCount} von {locations.length} bestätigten Katalogeinträgen erledigt ({completion} %)</b>
+        <div className="progressTrack"><i style={{width:completion+"%"}}/></div>
+        <small>Diese Anzeige bezieht sich nur auf den LEONIDA-Katalog und ist keine offizielle Ingame-100%-Anzeige.</small>
+      </div>
+      <p>{message}</p>
+      <button onClick={()=>setTab("karte")}>Fundorte öffnen</button>
     </section>}
-    {tab==="fortschritt" && <section className="content"><h2>Mein Fortschritt</h2><p className="hint">Deine persönlichen Markierungen werden lokal gespeichert. Nach Anmeldung werden sie mit deinem Konto synchronisiert.</p><div className="progressBox"><b>{Object.values(found).filter(Boolean).length} erledigt</b><div className="progressTrack"><i style={{width:Math.min(100,Object.values(found).filter(Boolean).length/300*100)+"%"}}/></div><small>Die Anzahl ist aktuell nur dein persönlicher Marker-Zähler, keine offizielle Ingame-100%-Anzeige.</small></div><p>{message}</p></section>}
-    {tab==="konto" && <section className="content auth"><h2>Konto & Gerätesynchronisierung</h2><p className="hint">Mit demselben Konto auf iPhone und PC anmelden. Änderungen werden dann über Supabase synchronisiert.</p><label>E-Mail<input value={email} onChange={e=>setEmail(e.target.value)} type="email" placeholder="du@beispiel.de"/></label><label>Passwort<input value={password} onChange={e=>setPassword(e.target.value)} type="password" placeholder="Mindestens 6 Zeichen"/></label><div className="authActions"><button onClick={()=>auth("login")}>Anmelden</button><button className="secondary" onClick={()=>auth("signup")}>Konto erstellen</button><button className="secondary" onClick={()=>loadProgress()}>Sync neu laden</button></div><p className="status">{message}</p>{!supabase&&<p className="warning">Cloud-Synchronisierung ist noch nicht aktiviert. Trage zuerst die Supabase-Zugangsdaten in .env.local ein und führe supabase/schema.sql aus.</p>}</section>}
-    {tab==="quellen" && <section className="content"><h2>Datenbasis & Transparenz</h2><p>Die eingebettete Karte nutzt das offene Community-Projekt „Open GTA 6 Map“. Es veröffentlicht Kartengrundlage, Orte, Kategorien, Bezirke, Straßen und weitere Datensätze als JSON und Kartenkacheln.</p><ul><li><a href="https://github.com/fbritoferreira/gta6" target="_blank">Open GTA 6 Map – GitHub</a></li><li><a href="https://gta6.fbritoferreira.com/" target="_blank">Community-Karte öffnen</a></li><li><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0 Lizenz</a></li></ul><p className="warning">Fundorte können sich ändern oder von der Community ergänzt werden. Neue Einträge müssen vor Aufnahme auf Existenz, Position und Quelle geprüft werden. Keine erfundenen oder unbestätigten Funde als Fakten ausgeben.</p></section>}
+
+    {tab==="konto" && <section className="content auth">
+      <h2>Konto & Gerätesynchronisierung</h2>
+      <p className="hint">Mit demselben Konto auf iPhone und PC anmelden. Änderungen werden dann über Supabase synchronisiert.</p>
+      <label>E-Mail<input value={email} onChange={e=>setEmail(e.target.value)} type="email" placeholder="du@beispiel.de"/></label>
+      <label>Passwort<input value={password} onChange={e=>setPassword(e.target.value)} type="password" placeholder="Mindestens 6 Zeichen"/></label>
+      <div className="authActions">
+        <button onClick={()=>void auth("login")}>Anmelden</button>
+        <button className="secondary" onClick={()=>void auth("signup")}>Konto erstellen</button>
+        <button className="secondary" onClick={()=>void loadProgress()}>Sync neu laden</button>
+      </div>
+      <p className="status">{message}</p>
+      {!supabase&&<p className="warning">Cloud-Synchronisierung ist für dieses Deployment nicht aktiviert.</p>}
+    </section>}
+
+    {tab==="quellen" && <section className="content">
+      <h2>Datenbasis & Transparenz</h2>
+      <p>Der Fundortkatalog liegt versioniert im GitHub-Projekt unter <code>data/locations.ts</code>. Jeder Eintrag enthält Region, Ortsbeschreibung, Fundanleitung, Quellenstatus, Prüfdatum und einen Link zur Quelle bzw. zum Karten-Pin.</p>
+      <ul>
+        <li><a href="https://gta6map.page/secrets/" target="_blank" rel="noreferrer">Leonida Routes – Hidden & Unique Weapons</a></li>
+        <li><a href="https://gta6gps.com/contributors" target="_blank" rel="noreferrer">GTA6 GPS – verifizierte Community-Beiträge</a></li>
+        <li><a href="https://gta6gps.com/map/whats-new" target="_blank" rel="noreferrer">GTA6 GPS – Änderungsverlauf</a></li>
+        <li><a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noreferrer">Open GTA 6 Map – GitHub</a></li>
+        <li><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0 Lizenz</a></li>
+      </ul>
+      <p className="warning">Community-Verifizierung ist keine offizielle Rockstar-Bestätigung. Summen ohne konkrete Fundnamen und Positionen werden nicht als Einzelfunde eingetragen. Nicht bestätigte Hinweise stehen separat in der Recherche-Notiz und werden nicht in den bestätigten Katalog gemischt.</p>
+      <p className="hint">Die eingebettete Karte ist ein eigenständiges Community-Angebot und wird nicht automatisch mit den persönlichen Markierungen synchronisiert. Die Katalogeinträge und ihre Markierungen sind davon getrennt.</p>
+    </section>}
+
     <footer>LEONIDA 100% · Inoffizielles Fanprojekt · Nicht mit Rockstar Games oder Take-Two verbunden. <br/>Kartendaten: Open GTA 6 Map, CC BY 4.0. Namensnennung und Lizenzhinweis bleiben sichtbar.</footer>
   </main>;
 }
