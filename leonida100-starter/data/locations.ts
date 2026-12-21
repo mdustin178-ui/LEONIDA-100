@@ -13,6 +13,9 @@ export type LocationEntry = {
   firstSeenDate: string | null;
   mapX: number | null;
   mapY: number | null;
+  imagePath?: string | null;
+  mapPrecision?: "exact" | "area";
+  mapRadius?: number | null;
   checkedAt: string;
   status: "confirmed";
 };
