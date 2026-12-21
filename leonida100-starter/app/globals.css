@@ -153,3 +153,8 @@
   .mapMarkerDraft{top:58px;right:12px}
   .map3dControlsHint{max-width:70%;font-size:8px;line-height:1.4}
 }
+
+/* Keep the WebGL terrain renderer mounted while changing map modes. */
+.map3dLayer{position:absolute;inset:0;display:none;overflow:hidden}
+.map3dLayer.active{display:block}
+.map3dLayer .leonida3dMount{position:absolute;inset:0}
