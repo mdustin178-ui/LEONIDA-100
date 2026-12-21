@@ -407,7 +407,7 @@ export default function Home() {
                   <article className={found[item.id] ? "locationCard done" : "locationCard"} key={item.id}>
                     <div className="locationTop">
                       <span className="categoryTag">{categoryNames[item.category] ?? item.category}</span>
-                      <span className="verifiedTag">✓ Bestätigt</span>
+                      <span className={item.status === "community" ? "verifiedTag communitySourceTag" : "verifiedTag"}>{item.status === "community" ? "Community-Guide · noch nicht ingame geprüft" : "✓ Bestätigt"}</span>
                     </div>
                     <h3>{item.title}</h3>
                     <p className="region">📍 {item.region}</p>
