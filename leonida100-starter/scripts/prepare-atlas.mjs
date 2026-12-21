@@ -80,6 +80,19 @@ async function main() {
     }
   });
 
+  // GitHub source archives can omit root legal files from their export. Fetch these
+  // notices from the exact pinned commit so every distributed asset keeps its license.
+  for (const filename of ["LICENSE", "NOTICE", "THIRD_PARTY_LICENSES.md"]) {
+    const legalResponse = await fetch(
+      `https://raw.githubusercontent.com/lmdatech/gta6-leonida-atlas/${ATLAS_COMMIT}/${filename}`,
+      { headers: { "User-Agent": "LEONIDA-100/1.0 Atlas license sync" } }
+    );
+    if (!legalResponse.ok) {
+      throw new Error(`Could not retrieve pinned Atlas legal file ${filename}: HTTP ${legalResponse.status}`);
+    }
+    await writeFile(join(SOURCE, filename), await legalResponse.text());
+  }
+
   // Remove the optional analytics iframe entirely. Map and 3D data remain local.
   await patchFile("src/main.tsx", [
     ["import { initializeAnalytics } from './app/analytics';\n", "", "analytics import"],
