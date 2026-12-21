@@ -163,3 +163,6 @@
 .map3dLayer{position:absolute;inset:0;display:none;overflow:hidden}
 .map3dLayer.active{display:block}
 .map3dLayer .leonida3dMount{position:absolute;inset:0}
+
+.mapCredits a{color:var(--cyan);text-decoration:underline;text-underline-offset:2px;font-weight:700}
+.mapCredits a:hover{color:#fff}
