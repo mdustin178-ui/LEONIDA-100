@@ -53,16 +53,15 @@ async function removeOutboundLinks(relativePath) {
   let content = await readFile(path, "utf8");
   // Convert all links that open another site, or point directly to an external URL, into plain text.
   content = content.replace(
-    /<a\\b(?=[^>]*\\btarget=["']_blank["'])[^>]*>([\\s\\S]*?)<\\/a>/gi,
+    /<a\b(?=[^>]*\btarget=["']_blank["'])[^>]*>([\s\S]*?)<\/a>/gi,
     "<span>$1</span>"
   );
   content = content.replace(
-    /<a\\b(?=[^>]*\\bhref=["']https?:\\/\\/)[^>]*>([\\s\\S]*?)<\\/a>/gi,
+    /<a\b(?=[^>]*\bhref=["']https?:\/\/)[^>]*>([\s\S]*?)<\/a>/gi,
     "<span>$1</span>"
   );
   await writeFile(path, content);
 }
-
 async function main() {
   await rm(WORK, { recursive: true, force: true });
   await mkdir(SOURCE, { recursive: true });
