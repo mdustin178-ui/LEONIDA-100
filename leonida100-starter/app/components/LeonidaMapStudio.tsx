@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 
 type MapView = "ingame" | "satellite";
 type MapPoint = { x: number; y: number };
+export type MapFocusTarget = { id: string; name: string; x: number; y: number; radius?: number | null; precision?: "exact" | "area" };
 type MapMarker = MapPoint & {
   id: string;
   name: string;
@@ -101,12 +102,14 @@ function MapCanvas({
   view,
   markers,
   placingMarker,
-  onPlaceMarker
+  onPlaceMarker,
+  focusTarget
 }: {
   view: "ingame";
   markers: MapMarker[];
   placingMarker: boolean;
   onPlaceMarker: (point: MapPoint) => void;
+  focusTarget: MapFocusTarget | null;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const markerRef = useRef(markers);
@@ -137,7 +140,7 @@ function MapCanvas({
     let lastX = 0;
     let lastY = 0;
     let pointerId: number | null = null;
-    const map = { centerX: 0, centerY: 0, zoom: 0.55 };
+    const map = { centerX: focusTarget?.x ?? 0, centerY: focusTarget?.y ?? 0, zoom: focusTarget ? 3.15 : 0.55 };
 
     const tileUrl = (z: number, x: number, y: number) =>
       `/api/map/ingame/day/${z}/${z},${y},${x}.webp`;
@@ -186,6 +189,43 @@ function MapCanvas({
 
     function drawMarkers() {
       const scale = worldScale();
+      if (focusTarget) {
+        const x = width / 2;
+        const y = height / 2;
+        const areaRadius = focusTarget.radius && focusTarget.radius > 0
+          ? Math.max(26, focusTarget.radius * scale)
+          : 26;
+        context!.save();
+        context!.shadowColor = "#ff58ad";
+        context!.shadowBlur = 22;
+        context!.fillStyle = focusTarget.precision === "area" || focusTarget.radius
+          ? "rgba(255, 88, 173, 0.18)"
+          : "rgba(255, 88, 173, 0.10)";
+        context!.strokeStyle = "#ff75c5";
+        context!.lineWidth = 3;
+        context!.beginPath();
+        context!.arc(x, y, areaRadius, 0, Math.PI * 2);
+        context!.fill();
+        context!.stroke();
+        context!.shadowBlur = 0;
+        context!.fillStyle = "#ff58ad";
+        context!.beginPath();
+        context!.arc(x, y, 7, 0, Math.PI * 2);
+        context!.fill();
+        context!.lineWidth = 2;
+        context!.strokeStyle = "#fff";
+        context!.stroke();
+        context!.font = "700 12px Inter, Arial, sans-serif";
+        const textWidth = context!.measureText(focusTarget.name).width;
+        const labelWidth = Math.min(width - 32, textWidth + 24);
+        context!.fillStyle = "rgba(8, 11, 19, 0.9)";
+        context!.fillRect(Math.max(16, x - labelWidth / 2), Math.max(18, y - areaRadius - 43), labelWidth, 28);
+        context!.fillStyle = "#fff";
+        context!.textAlign = "center";
+        context!.fillText(focusTarget.name, width / 2, Math.max(36, y - areaRadius - 25), labelWidth - 12);
+        context!.restore();
+        return;
+      }
       for (const marker of markerRef.current) {
         const x = width / 2 + (marker.x - map.centerX) * scale;
         const y = height / 2 - (marker.y - map.centerY) * scale;
@@ -377,7 +417,7 @@ function MapCanvas({
       tileCache.clear();
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [view]);
+  }, [view, focusTarget?.id]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -510,19 +550,31 @@ export default function LeonidaMapStudio() {
           3D Explorer
         </button>
         <div className="mapModeSpacer" />
-        <button className={showMarkers ? "markerVisibilityButton active" : "markerVisibilityButton"} onClick={() => setShowMarkers(value => !value)}>
-          {showMarkers ? "Marker sichtbar" : "Marker ausgeblendet"} · {markers.length}
-        </button>
+        {focusTarget ? (
+          <button className="mapFocusResetButton" onClick={onClearFocus}>Alle Fundorte anzeigen</button>
+        ) : (
+          <button className={showMarkers ? "markerVisibilityButton active" : "markerVisibilityButton"} onClick={() => setShowMarkers(value => !value)}>
+            {showMarkers ? "Marker sichtbar" : "Marker ausgeblendet"} · {markers.length}
+          </button>
+        )}
       </div>
 
+      {focusTarget && (
+        <div className="mapFocusBanner">
+          <span>FOKUSANSICHT</span>
+          <b>{focusTarget.name}</b>
+          <small>{focusTarget.precision === "area" || focusTarget.radius ? "Nur das markierte Fundgebiet wird angezeigt." : "Nur der gesuchte Fundort wird angezeigt."}</small>
+        </div>
+      )}
       <div className="mapStudioViewport">
         {view === "ingame" && (
           <MapCanvas
             key="ingame"
             view="ingame"
-            markers={showMarkers ? markers : []}
+            markers={!focusTarget && showMarkers ? markers : []}
             placingMarker={placingMarker}
             onPlaceMarker={onPlaceMarker}
+            focusTarget={focusTarget}
           />
         )}
         {view === "satellite" && <SatellitePending />}
