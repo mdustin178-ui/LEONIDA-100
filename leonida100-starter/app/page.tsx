@@ -121,10 +121,37 @@ export default function Home() {
       setMessage("Synchronisierung konnte nicht geladen werden: " + error.message);
       return;
     }
-    const next: Record<string, boolean> = {};
-    data?.forEach(row => { next[row.location_id] = row.found; });
+    let localProgress: Record<string, boolean> = {};
+    try {
+      const localValue = localStorage.getItem("leonida-progress");
+      const parsed = localValue ? JSON.parse(localValue) : {};
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        localProgress = Object.fromEntries(
+          Object.entries(parsed).filter((entry): entry is [string, boolean] => typeof entry[1] === "boolean")
+        );
+      }
+    } catch {
+      localProgress = {};
+    }
+    const serverRows = data ?? [];
+    const next: Record<string, boolean> = { ...localProgress };
+    serverRows.forEach(row => { next[row.location_id] = row.found; });
     setFound(next);
     localStorage.setItem("leonida-progress", JSON.stringify(next));
+
+    const serverIds = new Set(serverRows.map(row => row.location_id));
+    const guestProgress = Object.entries(localProgress)
+      .filter(([locationId]) => !serverIds.has(locationId))
+      .map(([location_id, found]) => ({ user_id: id, location_id, found, updated_at: new Date().toISOString() }));
+    if (guestProgress.length) {
+      const { error: importError } = await supabase
+        .from("user_progress")
+        .upsert(guestProgress, { onConflict: "user_id,location_id" });
+      if (importError) {
+        setMessage("Konto verbunden. Lokaler Fortschritt konnte nicht vollständig synchronisiert werden: " + importError.message);
+        return;
+      }
+    }
     setMessage("Dein Fortschritt ist mit deinem Konto synchronisiert.");
   }
 
