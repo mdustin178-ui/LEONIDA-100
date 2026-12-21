@@ -56,9 +56,10 @@ type Props = {
   found: Record<string, boolean>;
   onToggle: (id: string) => void;
   onShowOnMap: (entry: MapEntry) => void;
+  onRequestAuth: () => void;
 };
 
-export default function Explorations({ locations, found, onToggle, onShowOnMap }: Props) {
+export default function Explorations({ locations, found, onToggle, onShowOnMap, onRequestAuth }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "open" | "done">("all");
   const [query, setQuery] = useState("");
@@ -178,6 +179,11 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap }
     setSubmitMessage("");
     try {
       const { data: authData } = await supabase.auth.getUser();
+      if (!authData.user) {
+        setSubmitMessage("Zum Einreichen brauchst du ein LEONIDA-Konto. Deine Angaben bleiben hier erhalten – melde dich kurz an und sende sie danach ab.");
+        onRequestAuth();
+        return;
+      }
       const { data, error } = await supabase
         .from("community_location_submissions")
         .insert({
@@ -189,7 +195,7 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap }
           how_to_find: suggestionHowTo.trim() || null,
           evidence_url: suggestionEvidence.trim() || null,
           display_name: suggestionDisplayName.trim() || null,
-          submitted_by: authData.user?.id ?? null,
+          submitted_by: authData.user.id,
           status: "pending"
         })
         .select("*")
