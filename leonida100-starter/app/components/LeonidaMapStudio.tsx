@@ -550,10 +550,10 @@ export default function LeonidaMapStudio() {
       <div className="mapStudioBottom">
         <div className="mapCredits">
           <b>Kartendaten & Lizenzen</b>
-          <span><a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noreferrer">Map data from Open GTA 6 Map (fbritoferreira), CC BY 4.0</a></span>
-          <span><a href="https://map.gtadb.org/" target="_blank" rel="noreferrer">GTA VI Map Tiles (CC BY 4.0) — GTADB</a></span>
+          <span>Map data: Open GTA 6 Map (fbritoferreira) — CC BY 4.0</span>
+          <span>GTA VI Map Tiles — GTADB, CC BY 4.0</span>
           <span>Satellit 2D: Freigabe für eine eigene Bildkachel-Auslieferung wird noch geklärt.</span>
-          <span><a href="https://github.com/lmdatech/gta6-leonida-atlas" target="_blank" rel="noreferrer">Leonida Atlas 0.8.7 — AGPL-3.0-only</a></span>
+          <span>Leonida Atlas 0.8.7 — AGPL-3.0-only</span>
           <span>Ingame-Karte und Atlas-2D/3D werden unter unserer eigenen LEONIDA-Domain bereitgestellt. Keine fremden Karten-Webseiten und keine Karten-iFrames.</span>
         </div>
         {markers.length > 0 && (
