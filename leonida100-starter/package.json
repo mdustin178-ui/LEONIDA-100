@@ -4,9 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "predev": "node scripts/prepare-map-assets.mjs",
     "build": "next build",
-    "prebuild": "node scripts/prepare-map-assets.mjs",
     "start": "next start"
   },
   "dependencies": {
