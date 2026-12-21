@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
-type MapView = "ingame" | "satellite" | "3d";
+type MapView = "ingame" | "satellite";
 type MapPoint = { x: number; y: number };
 type MapMarker = MapPoint & {
   id: string;
@@ -388,172 +388,6 @@ function MapCanvas({
   return <canvas ref={canvasRef} className="leonidaMapCanvas" aria-label="GTA VI Ingame-Karte" />;
 }
 
-function Map3DView({
-  active,
-  markers,
-  placingMarker,
-  onPlaceMarker,
-  onError
-}: {
-  active: boolean;
-  markers: MapMarker[];
-  placingMarker: boolean;
-  onPlaceMarker: (point: MapPoint) => void;
-  onError: (message: string | null) => void;
-}) {
-  const mountRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<GtadbMapInstance | null>(null);
-  const pointRef = useRef<MapPoint | null>(null);
-  const placementRef = useRef(placingMarker);
-  const placeRef = useRef(onPlaceMarker);
-  const markersRef = useRef(markers);
-
-  useEffect(() => { placementRef.current = placingMarker; }, [placingMarker]);
-  useEffect(() => { placeRef.current = onPlaceMarker; }, [onPlaceMarker]);
-  useEffect(() => { markersRef.current = markers; }, [markers]);
-
-  useEffect(() => {
-    let cancelled = false;
-    if (!active) {
-      mapRef.current?.hide();
-      return;
-    }
-    if (mapRef.current) {
-      mapRef.current.show();
-      return () => { mapRef.current?.hide(); };
-    }
-
-    const start = async () => {
-      try {
-        await loadGtadbRenderer();
-        if (cancelled || !mountRef.current || !window.gtadb?.Map3D) return;
-
-        type ElevationData = {
-          width: number;
-          height: number;
-          scaleXY: number;
-          scaleZ: number;
-          zero: [number, number];
-          offset: number;
-          pixels: Uint16Array;
-        };
-        let elevationData: ElevationData | null = null;
-        let elevationPromise: Promise<ElevationData> | null = null;
-
-        const loadElevation = async (): Promise<ElevationData> => {
-          const candidates = [
-            "/map-data/elevation.bin",
-            "/api/map/elevation",
-            "https://api.gtadb.org/data/6/elevation.bin"
-          ];
-          let bytes: ArrayBuffer | null = null;
-          for (const url of candidates) {
-            try {
-              const response = await fetch(url, {
-                cache: "force-cache",
-                mode: url.startsWith("http") ? "cors" : "same-origin"
-              });
-              if (!response.ok) continue;
-              const candidate = await response.arrayBuffer();
-              if (candidate.byteLength === 1485 * 1997 * 2) {
-                bytes = candidate;
-                break;
-              }
-            } catch {
-              // Try the next same-origin / browser-readable source.
-            }
-          }
-          if (!bytes) {
-            throw new Error("Die Höhenkarte ist derzeit nicht abrufbar. Die 3D-Ansicht benötigt die GTADB-Terrain-Datei.");
-          }
-          const data: ElevationData = {
-            width: 1485,
-            height: 1997,
-            scaleXY: 0.1,
-            scaleZ: 92.466616,
-            zero: [1075, 1075],
-            offset: -303.1033271360121,
-            pixels: new Uint16Array(bytes)
-          };
-          elevationData = data;
-          return data;
-        };
-
-        // GTADB calls getElevation() once to load the heightmap and then
-        // synchronously calls getElevation(x, y) while picking terrain points.
-        const getElevation = (x?: number, y?: number): Promise<ElevationData> | number | null => {
-          if (typeof x === "number" && typeof y === "number") {
-            const data = elevationData;
-            if (!data) return null;
-            const imageX = data.zero[0] + x * data.scaleXY;
-            const imageY = data.zero[1] - y * data.scaleXY;
-            if (
-              imageX < 0 || imageX > data.width - 1 ||
-              imageY < 0 || imageY > data.height - 1
-            ) return null;
-            const x0 = Math.floor(imageX);
-            const y0 = Math.floor(imageY);
-            const x1 = Math.min(data.width - 1, x0 + 1);
-            const y1 = Math.min(data.height - 1, y0 + 1);
-            const tx = imageX - x0;
-            const ty = imageY - y0;
-            const valueAt = (px: number, py: number) => data.pixels[py * data.width + px];
-            const top = valueAt(x0, y0) * (1 - tx) + valueAt(x1, y0) * tx;
-            const bottom = valueAt(x0, y1) * (1 - tx) + valueAt(x1, y1) * tx;
-            const value = top * (1 - ty) + bottom * ty;
-            return value === 0 ? null : value / data.scaleZ + data.offset;
-          }
-          if (!elevationPromise) elevationPromise = loadElevation();
-          return elevationPromise;
-        };
-
-        const data = markersForGtadb(markersRef.current);
-        const map = window.gtadb.Map3D({
-          parentElement: mountRef.current,
-          tileRoot: "/api/map/tiles",
-          getElevation,
-          v: 6,
-          tileSet: "yanis,18",
-          x: -4200,
-          y: 2100,
-          z: 1.6,
-          landmarks: data,
-          currentLandmarks: data
-        });
-        mapRef.current = map;
-        map.addEventListener("mapmousemove", (event) => {
-          const point = event.detail as { x?: number | null; y?: number | null };
-          if (typeof point.x === "number" && Number.isFinite(point.x) && typeof point.y === "number" && Number.isFinite(point.y)) {
-            pointRef.current = { x: Number(point.x), y: Number(point.y) };
-          }
-        });
-        map.element.addEventListener("click", () => {
-          if (!placementRef.current || !pointRef.current) return;
-          placeRef.current(pointRef.current);
-        });
-        map.show();
-        onError(null);
-      } catch (error) {
-        const text = error instanceof Error ? error.message : "Die 3D-Karte konnte nicht geladen werden.";
-        onError(text);
-      }
-    };
-
-    void start();
-    return () => {
-      cancelled = true;
-      mapRef.current?.hide();
-    };
-  }, [active, onError]);
-
-  useEffect(() => {
-    const data = markersForGtadb(markers);
-    mapRef.current?.set({ landmarks: data, currentLandmarks: data });
-  }, [markers]);
-
-  return <div ref={mountRef} className={`leonida3dMount ${placingMarker ? "placing" : ""}`} />;
-}
-
 function SatellitePending() {
   return (
     <div className="satellitePending">
@@ -669,8 +503,11 @@ export default function LeonidaMapStudio() {
         <button className={view === "satellite" ? "active" : ""} onClick={() => { setView("satellite"); cancelMarkerPlacement(); setMapError(null); }}>
           Satellit 2D
         </button>
-        <button className={view === "3d" ? "active" : ""} onClick={() => { setView("3d"); setMapError(null); }}>
-          3D Terrain
+        <button onClick={() => window.location.assign("/atlas/index.html")}>
+          Atlas 2D
+        </button>
+        <button onClick={() => window.location.assign("/atlas/index.html?view=3d")}>
+          3D Explorer
         </button>
         <div className="mapModeSpacer" />
         <button className={showMarkers ? "markerVisibilityButton active" : "markerVisibilityButton"} onClick={() => setShowMarkers(value => !value)}>
@@ -689,15 +526,6 @@ export default function LeonidaMapStudio() {
           />
         )}
         {view === "satellite" && <SatellitePending />}
-        <div className={view === "3d" ? "map3dLayer active" : "map3dLayer"}>
-          <Map3DView
-            active={view === "3d"}
-            markers={showMarkers ? markers : []}
-            placingMarker={placingMarker}
-            onPlaceMarker={onPlaceMarker}
-            onError={setMapError}
-          />
-        </div>
         {placingMarker && (
           <div className="mapPlacementHint">
             <span className="placementDot" /> Klicke auf die Karte, um deinen Marker zu setzen.
@@ -716,11 +544,7 @@ export default function LeonidaMapStudio() {
           </form>
         )}
         {mapError && <div className="mapErrorBanner">{mapError}</div>}
-        {view === "3d" && (
-          <div className="map3dControlsHint">
-            Ziehen: bewegen · Mausrad: Zoom · Strg + Ziehen: drehen · WASD: bewegen
-          </div>
-        )}
+
       </div>
 
       <div className="mapStudioBottom">
@@ -729,8 +553,8 @@ export default function LeonidaMapStudio() {
           <span><a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noreferrer">Map data from Open GTA 6 Map (fbritoferreira), CC BY 4.0</a></span>
           <span><a href="https://map.gtadb.org/" target="_blank" rel="noreferrer">GTA VI Map Tiles (CC BY 4.0) — GTADB</a></span>
           <span>Satellit 2D: Freigabe für eine eigene Bildkachel-Auslieferung wird noch geklärt.</span>
-          <span><a href="https://github.com/rolux/gtamaplib-vc" target="_blank" rel="noreferrer">GTADB 3D-Terrain-Renderer — MIT-Lizenz</a></span>
-          <span>Die Kartenoberfläche bleibt in LEONIDA. Ingame-Kacheln und 3D-Terrain werden über unsere eigenen /api/map-Routen geladen; keine fremden Karten-Webseiten, iFrames oder Weiterleitungen.</span>
+          <span><a href="https://github.com/lmdatech/gta6-leonida-atlas" target="_blank" rel="noreferrer">Leonida Atlas 0.8.7 — AGPL-3.0-only</a></span>
+          <span>Ingame-Karte und Atlas-2D/3D werden unter unserer eigenen LEONIDA-Domain bereitgestellt. Keine fremden Karten-Webseiten und keine Karten-iFrames.</span>
         </div>
         {markers.length > 0 && (
           <div className="customMarkerList">

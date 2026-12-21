@@ -4,6 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "predev": "npm run prepare:atlas",
+    "prepare:atlas": "node scripts/prepare-atlas.mjs",
+    "prebuild": "npm run prepare:atlas",
     "build": "next build",
     "start": "next start"
   },
@@ -16,6 +19,10 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
-    "typescript": "^5.8.0"
+    "typescript": "^5.8.0",
+    "tar": "^7.4.3"
+  },
+  "engines": {
+    "node": ">=22.13.0"
   }
 }
