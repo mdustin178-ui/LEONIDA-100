@@ -214,7 +214,7 @@ export default function Home() {
     setMessage("");
   }
 
-  function showOnMap(entry: typeof locations[number]) {
+  function showOnMap(entry: { id: string; title: string; mapX: number | null; mapY: number | null; mapRadius?: number | null; mapPrecision?: "exact" | "area" }) {
     if (entry.mapX === null || entry.mapY === null) return;
     const mapRadius = entry.mapRadius;
     const mapPrecision = entry.mapPrecision;
