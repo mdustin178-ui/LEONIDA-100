@@ -36,11 +36,12 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (!supabase || !user) return;
-    let channel: ReturnType<typeof supabase.channel> | null = null;
-    supabase.auth.getUser().then(({data}) => {
+    const client = supabase;
+    if (!client || !user) return;
+    let channel: ReturnType<typeof client.channel> | null = null;
+    client.auth.getUser().then(({data}) => {
       if (!data.user) return;
-      channel = supabase
+      channel = client
         .channel("progress-" + data.user.id)
         .on("postgres_changes", {
           event: "*", schema: "public", table: "user_progress",
@@ -56,7 +57,7 @@ export default function Home() {
         })
         .subscribe();
     });
-    return () => { if (channel) supabase.removeChannel(channel); };
+    return () => { if (channel) void client.removeChannel(channel); };
   }, [user]);
 
   async function loadProgress(uid?: string) {
