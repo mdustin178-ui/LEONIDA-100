@@ -180,7 +180,7 @@ export default function Home() {
       <section className="mapLayout">
         <aside className="side">
           <h2>Leonida-Karte</h2>
-          <p className="hint">Wähle die Kartenoptik oben rechts in der Karte. Die externe Karte hat eigene Such- und Ebenenfilter; deine LEONIDA-Fundortliste bleibt darunter separat.</p>
+          <p className="hint">Wähle die Kartenoptik oben rechts in der Karte. Die Karte hat eigene Such- und Ebenenfilter. Satellit 2D öffnet separat in einem neuen Tab; deine LEONIDA-Fundortliste bleibt darunter.</p>
           <div className="mapFeatureList">
             <div><span>▧</span><section><b>Ingame-Karte</b><small>Detailreiche Leonida-Karte mit Straßen, Orten und 82 Community-Kategorien – direkt hier eingebettet.</small></section></div>
             <div><span>◩</span><section><b>Satellit 2D</b><small>Die Satellitenansicht von GTAMap.io öffnet separat, weil der Anbieter die Einbettung blockiert.</small></section></div>
