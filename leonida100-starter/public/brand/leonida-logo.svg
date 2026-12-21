@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 500" role="img" aria-labelledby="title desc">
+<title id="title">LEONIDA 100%</title><desc id="desc">Eigenständiges Neon-Wortzeichen mit Sonnenuntergang und Palmen für LEONIDA 100 Prozent.</desc>
+<defs>
+ <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff17b"/><stop offset=".48" stop-color="#ff9948"/><stop offset="1" stop-color="#ed239d"/></linearGradient>
+ <linearGradient id="letters" x2="0" y2="1"><stop stop-color="#fff8d7"/><stop offset=".38" stop-color="#ffd36f"/><stop offset=".72" stop-color="#ff58a9"/><stop offset="1" stop-color="#9d247f"/></linearGradient>
+ <linearGradient id="hundred" x2=".8" y2="1"><stop stop-color="#fff17a"/><stop offset=".46" stop-color="#ffa23e"/><stop offset="1" stop-color="#ff2ca8"/></linearGradient>
+ <filter id="glow" x="-35%" y="-35%" width="170%" height="180%"><feGaussianBlur stdDeviation="9" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <clipPath id="sunClip"><circle cx="500" cy="170" r="152"/></clipPath>
+</defs>
+<circle cx="500" cy="170" r="154" fill="url(#sun)" stroke="#ff4ea9" stroke-width="8" filter="url(#glow)"/>
+<g clip-path="url(#sunClip)" stroke="#f7289e" stroke-width="12" opacity=".92"><path d="M330 105H670M320 137H680M315 169H685M320 201H680M335 233H665"/></g>
+<g fill="#09071a" stroke="#1b0c2e" stroke-width="5">
+ <path d="M405 260C420 188 421 120 400 56c22 50 38 102 37 160 25-64 61-106 115-140-46 39-77 89-92 148 47-49 90-68 147-75-59 17-103 43-141 90-11 13-21 29-29 46z"/>
+ <path d="M279 276c13-53 9-91-12-126 28 26 44 61 43 103 28-37 59-58 105-69-41 19-69 45-94 79z"/>
+</g>
+<text x="500" y="338" text-anchor="middle" font-family="Impact,Arial Black,sans-serif" font-size="170" font-style="italic" font-weight="900" letter-spacing="-8" fill="#060517" stroke="#060517" stroke-width="42" paint-order="stroke" transform="skewX(-6)">LEONIDA</text>
+<text x="500" y="326" text-anchor="middle" font-family="Impact,Arial Black,sans-serif" font-size="170" font-style="italic" font-weight="900" letter-spacing="-8" fill="url(#letters)" stroke="#ff5bc8" stroke-width="10" paint-order="stroke" transform="skewX(-6)">LEONIDA</text>
+<path d="M140 362H860L842 382H158z" fill="#ff2ca8" stroke="#10091e" stroke-width="12"/>
+<text x="786" y="455" text-anchor="middle" font-family="Impact,Arial Black,sans-serif" font-size="142" font-style="italic" font-weight="900" fill="url(#hundred)" stroke="#080517" stroke-width="32" paint-order="stroke" transform="rotate(-7 786 410)">100%</text>
+<path d="M560 468Q760 492 940 420" fill="none" stroke="#ff2ca8" stroke-width="17" stroke-linecap="round" filter="url(#glow)"/>
+</svg>
