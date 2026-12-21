@@ -54,7 +54,7 @@ export default function Home() {
   const [search,setSearch] = useState("");
   const [progressFilter,setProgressFilter] = useState<ProgressFilter>("all");
   const [found,setFound] = useState<Record<string,boolean>>({});
-  const [mode,setMode] = useState<"2d"|"3d">("2d");
+  const [mapView,setMapView] = useState<"ingame"|"satellite"|"3d">("ingame");
 
   useEffect(() => {
     try {
@@ -180,38 +180,58 @@ export default function Home() {
       <section className="mapLayout">
         <aside className="side">
           <h2>Leonida-Karte</h2>
-          <p className="hint">Die Quellkarte und der LEONIDA-Katalog sind getrennt. Kategorien filtern den Katalog unter der Karte.</p>
-          <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Fundort, Region oder Hinweis suchen …"/>
-          <div className="categoryList">
-            <button className={selected==="all"?"cat active":"cat"} onClick={()=>setSelected("all")}>✦ Alle Kategorien <small>{locations.length}</small></button>
-            {categories.map(([id,label,emoji])=>
-              <button key={id} className={selected===id?"cat active":"cat"} onClick={()=>setSelected(id)}>
-                <span>{emoji}</span>{label}
-                <small>{locations.filter(item => item.category===id).length}</small>
-              </button>
-            )}
+          <p className="hint">Wähle die Kartenoptik oben rechts in der Karte. Die externe Karte hat eigene Such- und Ebenenfilter; deine LEONIDA-Fundortliste bleibt darunter separat.</p>
+          <div className="mapFeatureList">
+            <div><span>▧</span><section><b>Ingame-Karte</b><small>Schattierte Dächer, Straßen und Gelände wie auf der Pausekarte.</small></section></div>
+            <div><span>◩</span><section><b>Satellit 2D</b><small>Top-down-Ansicht mit Gebäudedächern, Grundstücken und Küstenverlauf.</small></section></div>
+            <div><span>⌖</span><section><b>Eigene Fundorte</b><small>Deine bestätigten LEONIDA-Einträge und persönlichen Häkchen findest du unter der Karte.</small></section></div>
           </div>
-          <p className="hint">Die 3D-Ansicht bleibt als gekennzeichnete Vorschau bestehen; echte 3D-Gebäudemodelle sind noch nicht verfügbar.</p>
+          <div className="sideSearch">
+            <h3>LEONIDA-Fundorte filtern</h3>
+            <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Fundort, Region oder Hinweis …"/>
+            <div className="categoryList">
+              <button className={selected==="all"?"cat active":"cat"} onClick={()=>setSelected("all")}>✦ Alle Kategorien <small>{locations.length}</small></button>
+              {categories.map(([id,label,emoji])=>
+                <button key={id} className={selected===id?"cat active":"cat"} onClick={()=>setSelected(id)}>
+                  <span>{emoji}</span>{label}
+                  <small>{locations.filter(item => item.category===id).length}</small>
+                </button>
+              )}
+            </div>
+          </div>
         </aside>
 
-        <div className="mapFrame">
-          <div className="mapToolbar">
-            <div><b>LEONIDA / INTERAKTIVE KARTE</b><span>Community-Kartendaten · Quellenangabe bleibt sichtbar</span></div>
-            <div className="switch">
-              <button className={mode==="2d"?"on":""} onClick={()=>setMode("2d")}>2D</button>
-              <button className={mode==="3d"?"on":""} onClick={()=>setMode("3d")}>3D</button>
+        <div className="mapFrame mapFrameNew">
+          <div className="mapToolbar mapToolbarNew">
+            <div className="mapTitle">
+              <b>LEONIDA / DETAILKARTE</b>
+              <span>{mapView==="satellite" ? "Satellitenansicht · GTAMap.io" : mapView==="3d" ? "3D-Ansicht · noch nicht verfügbar" : "Ingame-Karte · GTAMap.io"}</span>
             </div>
+            <a className="fullMapButton" href={mapView==="satellite" ? "https://gtamap.io/gta-6-satellite-map/" : "https://gtamap.io/"} target="_blank" rel="noopener noreferrer">
+              Ganze Karte öffnen ↗
+            </a>
           </div>
-          {mode==="2d" ?
-            <iframe title="GTA VI Leonida Community-Karte" src="https://gta6.fbritoferreira.com/?embed=1&lang=de" loading="lazy" allowFullScreen/> :
-            <div className="future3d">
-              <div className="sunset">LEONIDA / 3D VIEW</div>
-              <h2>3D-Ansicht in Entwicklung</h2>
-              <p>Die verfügbare offene Leonida-Karte liefert detaillierte 2D-Kartendaten und Rasterkacheln. Echte 3D-Gebäudemodelle sind darin nicht enthalten. Wir ergänzen eine räumliche Perspektive erst mit verlässlichen 3D-Daten, statt eine falsche 3D-Stadt vorzutäuschen.</p>
-              <button onClick={()=>setMode("2d")}>Zur 2D-Karte</button>
-            </div>
-          }
-          <div className="mapCredit">Kartendaten: Open GTA 6 Map · CC BY 4.0 · Unabhängiges Fanprojekt</div>
+
+          <div className="mapModeBar" role="group" aria-label="Kartenansicht auswählen">
+            <button className={mapView==="ingame"?"active":""} onClick={()=>setMapView("ingame")}>Ingame 2D</button>
+            <button className={mapView==="satellite"?"active":""} onClick={()=>setMapView("satellite")}>Satellit 2D</button>
+            <button className={mapView==="3d"?"active":""} onClick={()=>setMapView("3d")}>3D (bald)</button>
+          </div>
+
+          {mapView==="3d" ? <div className="future3d">
+            <div className="sunset">LEONIDA / 3D VIEW</div>
+            <h2>Eine echte 3D-Karte ist noch nicht verfügbar</h2>
+            <p>Die neue Kartenquelle bietet eine detaillierte Ingame-Ansicht und eine hochauflösende 2D-Satellitenansicht. Eine frei nutzbare, echte 3D-Kartenansicht mit Gebäudemodellen ist derzeit nicht dokumentiert.</p>
+            <button onClick={()=>setMapView("ingame")}>Zur Ingame-Karte</button>
+          </div> : <iframe
+            title={mapView==="satellite" ? "GTA VI Leonida 2D Satellitenkarte" : "GTA VI Leonida Ingame-Karte"}
+            src={mapView==="satellite" ? "https://gtamap.io/gta-6-satellite-map/" : "https://gtamap.io/"}
+            loading="lazy"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+          />}
+
+          <div className="mapCredit">Kartendarstellung: GTAMap.io · Community-Daten: GTADB / Open GTA 6 Map (CC BY 4.0) · Inoffizielles Fanprojekt</div>
         </div>
       </section>
 
@@ -295,7 +315,10 @@ export default function Home() {
         <li><a href="https://gta6map.page/secrets/" target="_blank" rel="noreferrer">Leonida Routes – Hidden & Unique Weapons</a></li>
         <li><a href="https://gta6gps.com/contributors" target="_blank" rel="noreferrer">GTA6 GPS – verifizierte Community-Beiträge</a></li>
         <li><a href="https://gta6gps.com/map/whats-new" target="_blank" rel="noreferrer">GTA6 GPS – Änderungsverlauf</a></li>
-        <li><a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noreferrer">Open GTA 6 Map – GitHub</a></li>
+        <li><a href="https://gtamap.io/" target="_blank" rel="noreferrer">GTAMap.io – Ingame- und interaktive Karte</a></li>
+        <li><a href="https://gtamap.io/gta-6-satellite-map/" target="_blank" rel="noreferrer">GTAMap.io – 2D-Satellitenkarte</a></li>
+        <li><a href="https://gtamap.io/credits/" target="_blank" rel="noreferrer">GTAMap.io – Kartenquellen und Lizenzen</a></li>
+        <li><a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noreferrer">Open GTA 6 Map – GitHub und CC BY 4.0</a></li>
         <li><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0 Lizenz</a></li>
       </ul>
       <h3>Offene Prüfhinweise</h3>
@@ -309,9 +332,9 @@ export default function Home() {
         </article>)}
       </div>
       <p className="warning">Community-Verifizierung ist keine offizielle Rockstar-Bestätigung. Summen ohne konkrete Fundnamen und Positionen werden nicht als Einzelfunde eingetragen. Weitere Details stehen in data/RESEARCH_NOTES.md im GitHub-Projekt.</p>
-      <p className="hint">Die eingebettete Karte ist ein eigenständiges Community-Angebot und wird nicht automatisch mit den persönlichen Markierungen synchronisiert. Die Katalogeinträge und ihre Markierungen sind davon getrennt.</p>
+      <p className="hint">Die Karte von GTAMap.io ist ein eigenständiges Community-Angebot. Die persönlichen LEONIDA-Markierungen bleiben in unserer Fundortliste und werden nicht automatisch mit den Markierungen der externen Karte synchronisiert.</p>
     </section>}
 
-    <footer>LEONIDA 100% · Inoffizielles Fanprojekt · Nicht mit Rockstar Games oder Take-Two verbunden. <br/>Kartendaten: Open GTA 6 Map, CC BY 4.0. Namensnennung und Lizenzhinweis bleiben sichtbar.</footer>
+    <footer>LEONIDA 100% · Inoffizielles Fanprojekt · Nicht mit Rockstar Games oder Take-Two verbunden. <br/>Karte: GTAMap.io · Community-Daten von GTADB und Open GTA 6 Map (CC BY 4.0). Namensnennung und Lizenzhinweise bleiben sichtbar.</footer>
   </main>;
 }
