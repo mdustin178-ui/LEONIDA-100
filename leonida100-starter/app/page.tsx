@@ -292,8 +292,9 @@ export default function Home() {
     const foundInGroup = locations.filter(item => item.category === category && found[item.id]).length + approvedCommunity.filter(item => item.category === category && found[item.id]).length;
     return total + Math.min(foundInGroup, 100);
   }, 0);
-  const otherLocations = locations.filter(item => !goalCategories.includes(item.category));
-  const otherCommunity = approvedCommunity.filter(item => !goalCategories.includes(item.category));
+  const excludedProgressCategories = ["corrections", "shops"];
+  const otherLocations = locations.filter(item => !goalCategories.includes(item.category) && !excludedProgressCategories.includes(item.category));
+  const otherCommunity = approvedCommunity.filter(item => !goalCategories.includes(item.category) && !excludedProgressCategories.includes(item.category));
   const otherFound = otherLocations.filter(item => found[item.id]).length + otherCommunity.filter(item => found[item.id]).length;
   const totalEntryCount = otherLocations.length + otherCommunity.length + (goalCategories.length * 100);
   const foundCount = otherFound + goalProgress;
