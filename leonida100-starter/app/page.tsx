@@ -395,6 +395,7 @@ export default function Home() {
             found={found}
             onToggle={(id) => void toggle(id)}
             onShowOnMap={showOnMap}
+            onRequestAuth={() => openAuth("login")}
           />
         )}
 
