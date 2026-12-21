@@ -46,6 +46,23 @@ async function patchFile(relativePath, patches) {
   await writeFile(path, content);
 }
 
+
+
+async function removeOutboundLinks(relativePath) {
+  const path = join(SOURCE, relativePath);
+  let content = await readFile(path, "utf8");
+  // Convert all links that open another site, or point directly to an external URL, into plain text.
+  content = content.replace(
+    /<a\\b(?=[^>]*\\btarget=["']_blank["'])[^>]*>([\\s\\S]*?)<\\/a>/gi,
+    "<span>$1</span>"
+  );
+  content = content.replace(
+    /<a\\b(?=[^>]*\\bhref=["']https?:\\/\\/)[^>]*>([\\s\\S]*?)<\\/a>/gi,
+    "<span>$1</span>"
+  );
+  await writeFile(path, content);
+}
+
 async function main() {
   await rm(WORK, { recursive: true, force: true });
   await mkdir(SOURCE, { recursive: true });
@@ -127,6 +144,21 @@ async function main() {
     ['<html lang="en">', '<html lang="de">', "document language"],
     ["Leonida Atlas — Explore your Leonida", "LEONIDA 100% — Leonida Atlas", "document title"]
   ]);
+
+  await patchFile("src/features/project/ProjectPage.tsx", [
+    ['import { AnalyticsPreferences } from "../../app/AnalyticsConsent";\n', "", "remove unused analytics preferences import"],
+    ["      <AnalyticsPreferences />\n", "", "remove analytics preferences UI"]
+  ]);
+
+  for (const relativePath of [
+    "src/features/explorer/ExplorerView.tsx",
+    "src/features/map/MapView.tsx",
+    "src/features/library/PlaceDetails.tsx",
+    "src/features/library/RegionalResearch.tsx",
+    "src/features/project/ProjectPage.tsx"
+  ]) {
+    await removeOutboundLinks(relativePath);
+  }
 
   const brandCss = `
 :root{--surface:#101522;--surface-raised:#1a2030;--accent:#ff66b7;--muted:#a9b0c5;--border:#343951;--danger:#ffadac}
