@@ -483,3 +483,5 @@ body{background:radial-gradient(ellipse at 50% -18%,#46234f 0,transparent 42%),r
   .suggestionFormGrid .suggestionWide{grid-column:1}
   .suggestionFormActions{display:grid;grid-template-columns:1fr 1fr}
 }
+
+.communitySourceTag{max-width:180px;padding:4px 7px;border-color:#795f38!important;background:#2c2418!important;color:#f4d18c!important;white-space:normal;line-height:1.3}
