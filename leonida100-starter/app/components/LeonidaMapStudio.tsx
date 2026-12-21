@@ -518,7 +518,7 @@ export default function LeonidaMapStudio() {
     } catch {
       setMapError("Der Browser konnte die Markierungen nicht lokal speichern.");
     }
-  }, [markers]);
+  }, [markers, markersReady]);
 
   const startMarkerPlacement = useCallback(() => {
     setDraftPoint(null);
@@ -595,7 +595,7 @@ export default function LeonidaMapStudio() {
       </div>
 
       <div className="mapStudioViewport">
-        {view === "ingame" || view === "satellite" ? (
+        {view !== "3d" && (
           <MapCanvas
             key={view}
             view={view}
@@ -603,7 +603,8 @@ export default function LeonidaMapStudio() {
             placingMarker={placingMarker}
             onPlaceMarker={onPlaceMarker}
           />
-        ) : (
+        )}
+        <div className={view === "3d" ? "map3dLayer active" : "map3dLayer"}>
           <Map3DView
             active={view === "3d"}
             markers={showMarkers ? markers : []}
@@ -611,7 +612,7 @@ export default function LeonidaMapStudio() {
             onPlaceMarker={onPlaceMarker}
             onError={setMapError}
           />
-        )}
+        </div>
         {placingMarker && (
           <div className="mapPlacementHint">
             <span className="placementDot" /> Klicke auf die Karte, um deinen Marker zu setzen.
