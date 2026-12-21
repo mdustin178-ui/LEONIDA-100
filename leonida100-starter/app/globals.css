@@ -279,7 +279,7 @@ body{background:radial-gradient(ellipse at 50% -18%,#46234f 0,transparent 42%),r
 .authMessage{margin:13px 0 0;padding:10px 12px;border:1px solid #59406a;border-radius:8px;background:#1a1527;color:#e5c7e9;font-size:10px;line-height:1.55}
 .authFootnote{display:block;margin-top:15px;color:#94889e;text-align:center;font-size:9px;line-height:1.6}
 .leonidaIntro{position:fixed;z-index:2000;inset:0;display:grid;place-items:center;overflow:hidden;background:#080713;animation:introFadeOut .65s ease 2.85s forwards}
-.introBackdrop{position:absolute;inset:-2%;background-image:url('/brand/leonida-miami.webp');background-size:cover;background-position:center 55%;filter:saturate(1.12) contrast(1.05);transform:scale(1.035);animation:introSceneSettle 3.4s ease-out both}
+.introBackdrop{position:absolute;inset:-2%;background-image:url('/brand/miami-sunset.svg');background-size:cover;background-position:center 55%;filter:saturate(1.12) contrast(1.05);transform:scale(1.035);animation:introSceneSettle 3.4s ease-out both}
 .introBackdrop:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center 48%,transparent 0 17%,#07061138 33%,#0706119c 76%,#070611 100%),linear-gradient(180deg,#07061155,transparent 30%,#0706114a)}
 .introVignette{position:absolute;inset:0;background:radial-gradient(ellipse at center 48%,transparent 0 24%,#05050b36 43%,#05050bd9 100%);backdrop-filter:blur(1px)}
 .introLogoWrap{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;width:min(84vw,860px);text-align:center;animation:introLogoPop .9s cubic-bezier(.16,1,.3,1) .18s both}
