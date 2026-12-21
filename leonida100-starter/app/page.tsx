@@ -39,6 +39,7 @@ type AuthMode = "login" | "signup";
 export default function Home() {
   const [tab, setTab] = useState<Tab>("karte");
   const [mapFocus, setMapFocus] = useState<{ id: string; name: string; x: number; y: number; radius?: number | null; precision?: "exact" | "area" } | null>(null);
+  const [approvedCommunity, setApprovedCommunity] = useState<{ id: string }[]>([]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [user, setUser] = useState<string | null>(null);
@@ -55,6 +56,41 @@ export default function Home() {
   useEffect(() => {
     const timer = window.setTimeout(() => setIntroVisible(false), 3500);
     return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    const client = supabase;
+    if (!client) return;
+    let active = true;
+    void client
+      .from("community_location_submissions")
+      .select("id")
+      .eq("status", "verified")
+      .then(({ data, error }) => {
+        if (!active || error || !data) return;
+        setApprovedCommunity(data.map(row => ({ id: row.id })));
+      });
+    const channel = client
+      .channel("leonida-approved-community-progress")
+      .on("postgres_changes", {
+        event: "*",
+        schema: "public",
+        table: "community_location_submissions"
+      }, (payload) => {
+        const row = (payload.new ?? payload.old) as { id?: string; status?: string };
+        if (!row.id) return;
+        setApprovedCommunity(current => {
+          if (payload.eventType === "DELETE" || row.status !== "verified") {
+            return current.filter(item => item.id !== row.id);
+          }
+          return current.some(item => item.id === row.id) ? current : [...current, { id: row.id }];
+        });
+      })
+      .subscribe();
+    return () => {
+      active = false;
+      void client.removeChannel(channel);
+    };
   }, []);
 
   useEffect(() => {
@@ -251,8 +287,9 @@ export default function Home() {
     return matchesCategory && matchesSearch && matchesProgress;
   }), [selected, search, progressFilter, found]);
 
-  const foundCount = locations.filter(item => found[item.id]).length;
-  const completion = locations.length ? Math.round(foundCount / locations.length * 100) : 0;
+  const totalEntryCount = locations.length + approvedCommunity.length;
+  const foundCount = locations.filter(item => found[item.id]).length + approvedCommunity.filter(item => found[item.id]).length;
+  const completion = totalEntryCount ? Math.round(foundCount / totalEntryCount * 100) : 0;
 
   return (
     <>
@@ -300,7 +337,7 @@ export default function Home() {
           <div className="completionStat">
             <small>100% Fortschritt</small>
             <strong>{completion}%</strong>
-            <span>abgeschlossene Fundorte im Katalog</span>
+            <span>abgeschlossene bestätigte Fundorte im Katalog</span>
           </div>
         </section>
 
@@ -408,15 +445,15 @@ export default function Home() {
             <div className="progressHero">
               <div className="progressHeroNumber">{completion}<span>%</span></div>
               <div className="progressHeroCopy">
-                <b>{foundCount} von {locations.length} Fundorten erledigt</b>
+                <b>{foundCount} von {totalEntryCount} Einträgen erledigt</b>
                 <span>Der Fortschritt bezieht sich auf den LEONIDA-Katalog, nicht auf den internen GTA-VI-Spielstand.</span>
               </div>
               <div className="progressTrack"><i style={{ width: completion + "%" }} /></div>
             </div>
             <div className="progressSummaryGrid">
               <div><small>Erledigt</small><strong>{foundCount}</strong></div>
-              <div><small>Noch offen</small><strong>{Math.max(0, locations.length - foundCount)}</strong></div>
-              <div><small>Kataloggröße</small><strong>{locations.length}</strong></div>
+              <div><small>Noch offen</small><strong>{Math.max(0, totalEntryCount - foundCount)}</strong></div>
+              <div><small>Kataloggröße</small><strong>{totalEntryCount}</strong></div>
             </div>
             <button onClick={() => setTab("fundorte")}>Fundorte anzeigen</button>
           </section>
