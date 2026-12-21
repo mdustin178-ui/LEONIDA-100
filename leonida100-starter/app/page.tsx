@@ -1,73 +1,81 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
 import { locations } from "../data/locations";
 import { unverifiedLeads } from "../data/unverified-leads";
 import LeonidaMapStudio from "./components/LeonidaMapStudio";
 
 const categories = [
-  ["collectibles","Sammelobjekte","🏆"],
-  ["easter-eggs","Easter Eggs & Geheimnisse","👽"],
-  ["vehicles","Fahrzeuge","🚗"],
-  ["weapons","Waffen","🔫"],
-  ["loot","Loot & Safes","💰"],
-  ["random-events","Zufallsereignisse","🎭"],
-  ["properties","Immobilien","🏠"],
-  ["activities","Aktivitäten & Herausforderungen","🎯"],
-  ["animals","Tiere & Natur","🦩"],
-  ["missions","Missionen","🎬"],
-  ["money","Geld & Überfälle","💵"],
-  ["shops","Geschäfte & Orte","🏪"],
-  ["corrections","Kartenkorrekturen","🧭"],
-  ["custom","Eigene Markierungen","📍"]
+  ["collectibles", "Sammelobjekte", "🏆"],
+  ["easter-eggs", "Easter Eggs & Geheimnisse", "👽"],
+  ["vehicles", "Fahrzeuge", "🚗"],
+  ["weapons", "Waffen", "🔫"],
+  ["loot", "Loot & Safes", "💰"],
+  ["random-events", "Zufallsereignisse", "🎭"],
+  ["properties", "Immobilien", "🏠"],
+  ["activities", "Aktivitäten & Herausforderungen", "🎯"],
+  ["animals", "Tiere & Natur", "🦩"],
+  ["missions", "Missionen", "🎬"],
+  ["money", "Geld & Überfälle", "💵"],
+  ["shops", "Geschäfte & Orte", "🏪"],
+  ["corrections", "Kartenkorrekturen", "🧭"],
+  ["custom", "Eigene Markierungen", "📍"]
 ] as const;
 
-const categoryNames: Record<string,string> = Object.fromEntries(
-  categories.map(([id,label]) => [id,label])
+const categoryNames: Record<string, string> = Object.fromEntries(
+  categories.map(([id, label]) => [id, label])
 );
-const aliasCategories: Record<string,string[]> = {
-  collectibles:["collectibles"],
-  "easter-eggs":["easter-eggs"],
-  vehicles:["vehicles"],
-  weapons:["weapons"],
-  loot:["loot"],
-  "random-events":["random-events"],
-  properties:["properties"],
-  activities:["activities"],
-  animals:["animals"],
-  missions:["missions"],
-  money:["money"],
-  shops:["shops"],
-  corrections:["corrections"],
-  custom:["custom"]
-};
+
+const aliasCategories: Record<string, string[]> = Object.fromEntries(
+  categories.map(([id]) => [id, [id]])
+);
 
 type ProgressFilter = "all" | "open" | "done";
+type Tab = "karte" | "fundorte" | "fortschritt" | "konto" | "infos";
+type AuthMode = "login" | "signup";
 
 export default function Home() {
-  const [tab,setTab] = useState("karte");
-  const [email,setEmail] = useState("");
-  const [password,setPassword] = useState("");
-  const [user,setUser] = useState<string|null>(null);
-  const [message,setMessage] = useState("Noch nicht mit einem Konto verbunden.");
-  const [selected,setSelected] = useState<string>("all");
-  const [search,setSearch] = useState("");
-  const [progressFilter,setProgressFilter] = useState<ProgressFilter>("all");
-  const [found,setFound] = useState<Record<string,boolean>>({});
+  const [tab, setTab] = useState<Tab>("karte");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [user, setUser] = useState<string | null>(null);
+  const [message, setMessage] = useState("Du nutzt LEONIDA aktuell im Gastmodus.");
+  const [selected, setSelected] = useState<string>("all");
+  const [search, setSearch] = useState("");
+  const [progressFilter, setProgressFilter] = useState<ProgressFilter>("all");
+  const [found, setFound] = useState<Record<string, boolean>>({});
+  const [showAuth, setShowAuth] = useState(false);
+  const [authMode, setAuthMode] = useState<AuthMode>("login");
+  const [authLoading, setAuthLoading] = useState(false);
+  const [introVisible, setIntroVisible] = useState(true);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setIntroVisible(false), 3500);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem("leonida-progress");
       if (saved) setFound(JSON.parse(saved));
     } catch {
-      setMessage("Lokaler Fortschritt konnte nicht gelesen werden.");
+      setMessage("Der lokal gespeicherte Fortschritt konnte nicht gelesen werden.");
     }
+
     if (!supabase) return;
-    supabase.auth.getSession().then(({data}) => setUser(data.session?.user.email ?? null));
+    void supabase.auth.getSession().then(({ data }) => {
+      const sessionUser = data.session?.user;
+      setUser(sessionUser?.email ?? null);
+      if (sessionUser) void loadProgress(sessionUser.id);
+    });
+
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user.email ?? null);
-      if (session?.user) void loadProgress(session.user.id);
+      if (session?.user) {
+        void loadProgress(session.user.id);
+        setShowAuth(false);
+      }
     });
     return () => listener.subscription.unsubscribe();
   }, []);
@@ -76,208 +84,365 @@ export default function Home() {
     const client = supabase;
     if (!client || !user) return;
     let channel: ReturnType<typeof client.channel> | null = null;
-    client.auth.getUser().then(({data}) => {
+    void client.auth.getUser().then(({ data }) => {
       if (!data.user) return;
       channel = client
         .channel("progress-" + data.user.id)
         .on("postgres_changes", {
-          event: "*", schema: "public", table: "user_progress",
+          event: "*",
+          schema: "public",
+          table: "user_progress",
           filter: "user_id=eq." + data.user.id
         }, (payload) => {
-          const row = (payload.new ?? payload.old) as {location_id?: string; found?: boolean};
+          const row = (payload.new ?? payload.old) as { location_id?: string; found?: boolean };
           if (!row.location_id) return;
           setFound(current => {
-            const next = {...current, [row.location_id!]: row.found ?? false};
+            const next = { ...current, [row.location_id!]: row.found ?? false };
             localStorage.setItem("leonida-progress", JSON.stringify(next));
             return next;
           });
         })
         .subscribe();
     });
-    return () => { if (channel) void client.removeChannel(channel); };
+    return () => {
+      if (channel) void client.removeChannel(channel);
+    };
   }, [user]);
 
   async function loadProgress(uid?: string) {
     if (!supabase) return;
     const id = uid ?? (await supabase.auth.getUser()).data.user?.id;
     if (!id) return;
-    const {data,error} = await supabase.from("user_progress").select("location_id,found").eq("user_id",id);
-    if (error) { setMessage("Synchronisierung konnte nicht geladen werden: "+error.message); return; }
-    const next: Record<string,boolean> = {};
-    data?.forEach(row => next[row.location_id] = row.found);
+    const { data, error } = await supabase
+      .from("user_progress")
+      .select("location_id,found")
+      .eq("user_id", id);
+    if (error) {
+      setMessage("Synchronisierung konnte nicht geladen werden: " + error.message);
+      return;
+    }
+    const next: Record<string, boolean> = {};
+    data?.forEach(row => { next[row.location_id] = row.found; });
     setFound(next);
-    localStorage.setItem("leonida-progress",JSON.stringify(next));
-    setMessage("Fortschritt mit deinem Konto synchronisiert.");
+    localStorage.setItem("leonida-progress", JSON.stringify(next));
+    setMessage("Dein Fortschritt ist mit deinem Konto synchronisiert.");
   }
 
-  async function auth(action:"login"|"signup") {
-    if (!supabase) { setMessage("Supabase ist für dieses Deployment nicht eingerichtet."); return; }
-    const result = action === "signup"
-      ? await supabase.auth.signUp({email,password})
-      : await supabase.auth.signInWithPassword({email,password});
-    setMessage(result.error?.message ?? (action==="signup" ? "Registrierung gestartet. Prüfe ggf. deine E-Mails." : "Angemeldet."));
-    if (result.data.user) {
-      setUser(result.data.user.email ?? null);
-      await loadProgress(result.data.user.id);
+  async function handleAuth(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) {
+      setMessage("Die Konto-Funktion ist für dieses Deployment nicht eingerichtet.");
+      return;
+    }
+    setAuthLoading(true);
+    setMessage("");
+    try {
+      const result = authMode === "signup"
+        ? await supabase.auth.signUp({ email: email.trim(), password })
+        : await supabase.auth.signInWithPassword({ email: email.trim(), password });
+
+      if (result.error) {
+        setMessage(result.error.message);
+        return;
+      }
+
+      if (result.data.session && result.data.user) {
+        setUser(result.data.user.email ?? email.trim());
+        await loadProgress(result.data.user.id);
+        setShowAuth(false);
+        setMessage("Du bist angemeldet.");
+      } else if (authMode === "signup") {
+        setMessage("Dein Konto wurde vorbereitet. Bitte bestätige deine E-Mail-Adresse, bevor du dich anmeldest.");
+      } else {
+        setMessage("Anmeldung konnte nicht abgeschlossen werden. Prüfe deine Zugangsdaten.");
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Es ist ein unbekannter Fehler aufgetreten.");
+    } finally {
+      setAuthLoading(false);
     }
   }
 
-  async function toggle(id:string) {
-    const next = {...found,[id]:!found[id]};
+  async function toggle(id: string) {
+    const next = { ...found, [id]: !found[id] };
     setFound(next);
-    localStorage.setItem("leonida-progress",JSON.stringify(next));
+    localStorage.setItem("leonida-progress", JSON.stringify(next));
     if (!supabase) return;
-    const {data} = await supabase.auth.getUser();
+    const { data } = await supabase.auth.getUser();
     if (!data.user) return;
-    const {error} = await supabase.from("user_progress").upsert({
-      user_id:data.user.id, location_id:id, found:next[id], updated_at:new Date().toISOString()
-    },{onConflict:"user_id,location_id"});
-    if (error) setMessage("Lokal gespeichert; Cloud-Sync fehlgeschlagen: "+error.message);
+    const { error } = await supabase.from("user_progress").upsert({
+      user_id: data.user.id,
+      location_id: id,
+      found: next[id],
+      updated_at: new Date().toISOString()
+    }, { onConflict: "user_id,location_id" });
+    if (error) setMessage("Lokal gespeichert; Cloud-Sync fehlgeschlagen: " + error.message);
+  }
+
+  function openAuth(mode: AuthMode = "login") {
+    setAuthMode(mode);
+    setShowAuth(true);
+    setMessage("");
+  }
+
+  async function accountAction() {
+    if (!supabase || !user) {
+      openAuth("login");
+      return;
+    }
+    await supabase.auth.signOut();
+    setUser(null);
+    setMessage("Du wurdest abgemeldet. Dein Gerät bleibt im Gastmodus.");
   }
 
   const visible = useMemo(() => locations.filter(item => {
-    const matchesCategory = selected==="all" ||
+    const matchesCategory = selected === "all" ||
       (aliasCategories[selected] ?? [selected]).includes(item.category);
     const q = search.trim().toLowerCase();
     const matchesSearch = !q || [
-      item.title,item.region,item.locationDetail,item.howToFind,item.category
+      item.title, item.region, item.locationDetail, item.howToFind, item.category
     ].some(value => value.toLowerCase().includes(q));
-    const matchesProgress = progressFilter==="all" ||
-      (progressFilter==="done" ? !!found[item.id] : !found[item.id]);
+    const matchesProgress = progressFilter === "all" ||
+      (progressFilter === "done" ? !!found[item.id] : !found[item.id]);
     return matchesCategory && matchesSearch && matchesProgress;
-  }),[selected,search,progressFilter,found]);
+  }), [selected, search, progressFilter, found]);
 
   const foundCount = locations.filter(item => found[item.id]).length;
   const completion = locations.length ? Math.round(foundCount / locations.length * 100) : 0;
 
-  return <main className="shell">
-    <header className="top">
-      <div>
-        <div className="eyebrow">FAN PROJECT · PLAYSTATION 5 · DEUTSCH</div>
-        <h1>LEONIDA <em>100%</em></h1>
-        <p>Dein ultimativer Begleiter durch Vice City und den Staat Leonida.</p>
-      </div>
-      <div className="account"><span className="liveDot"/>{user ? user : "Gastmodus"}
-        <button onClick={async()=>{if(supabase && user) await supabase.auth.signOut();setUser(null);setMessage("Abgemeldet.");}}>Abmelden</button>
-      </div>
-    </header>
-
-    <section className="heroStats">
-      <div><small>Dein Fortschritt</small><strong>{foundCount} / {locations.length}</strong><span>bestätigte Katalogeinträge abgehakt</span></div>
-      <div><small>Synchronisierung</small><strong>{user?"LIVE":"—"}</strong><span>{user?"Konto verbunden":"Anmelden für Cloud-Sync"}</span></div>
-      <div><small>Geprüfte Daten</small><strong>{locations.length}</strong><span>Einträge mit Quellenangabe</span></div>
-    </section>
-
-    <nav className="tabs">
-      {["karte","fortschritt","konto","quellen"].map(t=>
-        <button className={tab===t?"selected":""} onClick={()=>setTab(t)} key={t}>
-          {({karte:"Karte & Fundorte",fortschritt:"Mein Fortschritt",konto:"Konto & Sync",quellen:"Daten & Quellen"} as Record<string,string>)[t]}
-        </button>
-      )}
-    </nav>
-
-    {tab==="karte" && <>
-      <LeonidaMapStudio />
-      <p className="catalogIntroNote">Eigene Marker aus der Karte werden lokal gespeichert. Die bestätigten Fundorte bleiben vorerst separat in der Liste darunter – eine Verbindung als Karten-Overlay bauen wir später.</p>
-      <section className="catalog">
-        <div className="catalogHeading">
-          <div><div className="eyebrow">LEONIDA-DATENBANK</div><h2>Bestätigte Fundorte</h2>
-            <p className="hint">{visible.length} von {locations.length} Einträgen · geprüft am 21.12.2026</p>
+  return (
+    <>
+      {introVisible && (
+        <div className="leonidaIntro" role="status" aria-label="LEONIDA 100 Prozent wird geladen">
+          <div className="introBackdrop" />
+          <div className="introVignette" />
+          <div className="introLogoWrap">
+            <img src="/brand/leonida-logo.webp" alt="LEONIDA 100%" className="introLogo" />
+            <p>DEIN GTA 6 COMPLETION TRACKER</p>
           </div>
-          <div className="progressPills">
-            <button className={progressFilter==="all"?"selected":""} onClick={()=>setProgressFilter("all")}>Alle</button>
-            <button className={progressFilter==="open"?"selected":""} onClick={()=>setProgressFilter("open")}>Offen</button>
-            <button className={progressFilter==="done"?"selected":""} onClick={()=>setProgressFilter("done")}>Erledigt</button>
-          </div>
+          <div className="introLoading"><span /></div>
         </div>
-        {visible.length===0 ? <p className="emptyState">Keine passenden Fundorte gefunden. Suche ändern oder eine andere Kategorie wählen.</p> :
-          <div className="locationGrid">
-            {visible.map(item=><article className={found[item.id]?"locationCard done":"locationCard"} key={item.id}>
-              <div className="locationTop">
-                <span className="categoryTag">{categoryNames[item.category] ?? item.category}</span>
-                <span className="verifiedTag">✓ Bestätigt</span>
-              </div>
-              <h3>{item.title}</h3>
-              <p className="region">📍 {item.region}</p>
-              <p>{item.locationDetail}</p>
-              <details>
-                <summary>Fundanleitung & Prüfdetails</summary>
-                <p>{item.howToFind}</p>
-                <p className="sourceMeta"><b>Quellenprüfung:</b> {item.verification}</p>
-                <p className="sourceMeta"><b>Quelle:</b> {item.sourceName} · {item.sourceStatus}</p>
-                {item.firstSeenDate && <p className="sourceMeta"><b>Erstveröffentlicht / aktualisiert:</b> {item.firstSeenDate}</p>}
-                <p className="sourceMeta"><b>Zuletzt geprüft:</b> {item.checkedAt}</p>
-                {item.mapX!==null && item.mapY!==null && <p className="sourceMeta"><b>Kartenkoordinaten:</b> X {item.mapX}, Y {item.mapY}</p>}
-                <div className="sourceLinks">
-                  <a href={item.sourceUrl} target="_blank" rel="noreferrer">Quelle öffnen ↗</a>
-                  <a href={item.mapUrl} target="_blank" rel="noreferrer">Karten-Pin öffnen ↗</a>
-                </div>
-              </details>
-              <div className="cardActions">
-                <span>{found[item.id]?"Als gefunden markiert":"Noch offen"}</span>
-                <button className={found[item.id]?"markButton marked":"markButton"} onClick={()=>void toggle(item.id)}>
-                  {found[item.id]?"✓ Gefunden":"Als gefunden markieren"}
-                </button>
-              </div>
-            </article>)}
+      )}
+
+      <main className="shell">
+        <header className="top topRefined">
+          <div className="brandLockup">
+            <img src="/brand/leonida-logo.webp" alt="LEONIDA 100%" className="brandLogo" />
+            <div className="brandCopy">
+              <h1>Dein GTA 6 Completion Tracker</h1>
+              <p>Entdecke Leonida. Finde jeden Ort. Behalte deinen Fortschritt im Blick.</p>
+            </div>
           </div>
-        }
-        <p className="catalogFootnote">„Bestätigt“ bedeutet: Die verlinkte Community-Quelle kennzeichnet den Eintrag als bestätigt/verifiziert oder dokumentiert mehrere nachvollziehbare Nachweise. Das ist keine offizielle Rockstar-Bestätigung. Nicht verifizierte Hinweise werden nicht als Fundorte geführt.</p>
-      </section>
-    </>}
+          <div className="account accountRefined">
+            <span className="liveDot" />
+            <span>{user ?? "Gastmodus"}</span>
+            <button className="accountButton" onClick={() => void accountAction()}>
+              {user ? "Abmelden" : "Anmelden"}
+            </button>
+          </div>
+        </header>
 
-    {tab==="fortschritt" && <section className="content">
-      <h2>Mein Fortschritt</h2>
-      <p className="hint">Deine persönlichen Markierungen werden lokal gespeichert. Nach Anmeldung werden sie mit deinem Konto synchronisiert.</p>
-      <div className="progressBox">
-        <b>{foundCount} von {locations.length} bestätigten Katalogeinträgen erledigt ({completion} %)</b>
-        <div className="progressTrack"><i style={{width:completion+"%"}}/></div>
-        <small>Diese Anzeige bezieht sich nur auf den LEONIDA-Katalog und ist keine offizielle Ingame-100%-Anzeige.</small>
-      </div>
-      <p>{message}</p>
-      <button onClick={()=>setTab("karte")}>Fundorte öffnen</button>
-    </section>}
+        <section className="heroStats heroStatsRefined" aria-label="Dein Überblick">
+          <div>
+            <small>Gefundene Orte</small>
+            <strong>{foundCount} / {locations.length}</strong>
+            <span>dein persönlicher Katalog</span>
+          </div>
+          <div>
+            <small>Konto & Synchronisierung</small>
+            <strong>{user ? "LIVE" : "GAST"}</strong>
+            <span>{user ? "Konto verbunden" : "Anmeldung für Geräte-Sync"}</span>
+          </div>
+          <div className="completionStat">
+            <small>100% Fortschritt</small>
+            <strong>{completion}%</strong>
+            <span>abgeschlossene Fundorte im Katalog</span>
+          </div>
+        </section>
 
-    {tab==="konto" && <section className="content auth">
-      <h2>Konto & Gerätesynchronisierung</h2>
-      <p className="hint">Mit demselben Konto auf iPhone und PC anmelden. Änderungen werden dann über Supabase synchronisiert.</p>
-      <label>E-Mail<input value={email} onChange={e=>setEmail(e.target.value)} type="email" placeholder="du@beispiel.de"/></label>
-      <label>Passwort<input value={password} onChange={e=>setPassword(e.target.value)} type="password" placeholder="Mindestens 6 Zeichen"/></label>
-      <div className="authActions">
-        <button onClick={()=>void auth("login")}>Anmelden</button>
-        <button className="secondary" onClick={()=>void auth("signup")}>Konto erstellen</button>
-        <button className="secondary" onClick={()=>void loadProgress()}>Sync neu laden</button>
-      </div>
-      <p className="status">{message}</p>
-      {!supabase&&<p className="warning">Cloud-Synchronisierung ist für dieses Deployment nicht aktiviert.</p>}
-    </section>}
+        <nav className="tabs tabsRefined" aria-label="Hauptnavigation">
+          {([
+            ["karte", "Karte"],
+            ["fundorte", "Fundorte"],
+            ["fortschritt", "100% Fortschritt"],
+            ["konto", "Konto"],
+            ["infos", "Infos"]
+          ] as [Tab, string][]).map(([id, label], index) => (
+            <button className={tab === id ? "selected" : ""} onClick={() => setTab(id)} key={id}>
+              <span className="navIndex">0{index + 1}</span>{label}
+            </button>
+          ))}
+        </nav>
 
-    {tab==="quellen" && <section className="content">
-      <h2>Datenbasis & Transparenz</h2>
-      <p>Der Fundortkatalog liegt versioniert im GitHub-Projekt unter <code>data/locations.ts</code>. Jeder Eintrag enthält Region, Ortsbeschreibung, Fundanleitung, Quellenstatus, Prüfdatum und einen Link zur Quelle bzw. zum Karten-Pin.</p>
-      <ul>
-        <li><a href="https://gta6map.page/secrets/" target="_blank" rel="noreferrer">Leonida Routes – Hidden & Unique Weapons</a></li>
-        <li><a href="https://gta6gps.com/contributors" target="_blank" rel="noreferrer">GTA6 GPS – verifizierte Community-Beiträge</a></li>
-        <li><a href="https://gta6gps.com/map/whats-new" target="_blank" rel="noreferrer">GTA6 GPS – Änderungsverlauf</a></li>
-        <li><a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noreferrer">Open GTA 6 Map – Ingame-Kacheln und Kartendaten (CC BY 4.0)</a></li>
-        <li><a href="https://github.com/rolux/gtadb.org" target="_blank" rel="noreferrer">GTADB – Satellitenkacheln und 3D-Terrain-Daten (CC BY 4.0)</a></li>
-        <li><a href="https://github.com/rolux/gtadb.org/blob/main/LICENSE" target="_blank" rel="noreferrer">GTADB WebGL-Renderer – MIT-Lizenz</a></li>
-        <li><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0 Lizenz</a></li>
-      </ul>
-      <h3>Offene Prüfhinweise</h3>
-      <p className="hint">Diese Meldungen sind ausdrücklich unbestätigt und erscheinen deshalb nicht in der Fundortliste.</p>
-      <div className="unverifiedGrid">
-        {unverifiedLeads.map(lead=><article className="unverifiedCard" key={lead.id}>
-          <div className="unverifiedBadge">⚠ UNBESTÄTIGT</div>
-          <b>{lead.title}</b><span>{lead.region} · {lead.category}</span>
-          <p>{lead.reason}</p>
-          <a href={lead.sourceUrl} target="_blank" rel="noreferrer">Prüfquelle öffnen ↗</a>
-        </article>)}
-      </div>
-      <p className="warning">Community-Verifizierung ist keine offizielle Rockstar-Bestätigung. Summen ohne konkrete Fundnamen und Positionen werden nicht als Einzelfunde eingetragen. Weitere Details stehen in data/RESEARCH_NOTES.md im GitHub-Projekt.</p>
-      <p className="hint">Die drei Kartenansichten werden innerhalb der LEONIDA-Oberfläche gerendert. Es werden keine fremden Karten-Webseiten in iFrames geöffnet. Die Fundortliste ist noch nicht mit den Kartenmarkern verbunden.</p>
-    </section>}
+        {tab === "karte" && (
+          <section className="pageSection">
+            <div className="sectionHeading">
+              <div><span className="sectionKicker">01 / DIE WELT</span><h2>Kartenansicht</h2></div>
+              <p>Alle Kartenansichten bleiben innerhalb von LEONIDA und deiner Website-Adresse.</p>
+            </div>
+            <LeonidaMapStudio />
+          </section>
+        )}
 
-    <footer>LEONIDA 100% · Inoffizielles Fanprojekt · Nicht mit Rockstar Games oder Take-Two verbunden. <br/>Karte: Open GTA 6 Map (CC BY 4.0) und GTADB Map Tiles (CC BY 4.0). 3D-Renderer: GTADB (MIT).</footer>
-  </main>;
+        {tab === "fundorte" && (
+          <section className="catalog catalogRefined">
+            <div className="catalogHeading">
+              <div>
+                <span className="sectionKicker">02 / DEINE SAMMLUNG</span>
+                <h2>Fundorte & Entdeckungen</h2>
+                <p className="hint">{visible.length} von {locations.length} Einträgen · sortiert nach Kategorien</p>
+              </div>
+              <div className="progressPills">
+                <button className={progressFilter === "all" ? "selected" : ""} onClick={() => setProgressFilter("all")}>Alle</button>
+                <button className={progressFilter === "open" ? "selected" : ""} onClick={() => setProgressFilter("open")}>Offen</button>
+                <button className={progressFilter === "done" ? "selected" : ""} onClick={() => setProgressFilter("done")}>Erledigt</button>
+              </div>
+            </div>
+
+            <div className="catalogControls">
+              <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Fundorte durchsuchen …" aria-label="Fundorte durchsuchen" />
+              <select value={selected} onChange={event => setSelected(event.target.value)} aria-label="Kategorie auswählen">
+                <option value="all">Alle Kategorien</option>
+                {categories.map(([id, label]) => <option value={id} key={id}>{label}</option>)}
+              </select>
+            </div>
+
+            {visible.length === 0 ? (
+              <p className="emptyState">Keine passenden Fundorte gefunden. Passe deine Suche oder Kategorie an.</p>
+            ) : (
+              <div className="locationGrid">
+                {visible.map(item => (
+                  <article className={found[item.id] ? "locationCard done" : "locationCard"} key={item.id}>
+                    <div className="locationTop">
+                      <span className="categoryTag">{categoryNames[item.category] ?? item.category}</span>
+                      <span className="verifiedTag">✓ Bestätigt</span>
+                    </div>
+                    <h3>{item.title}</h3>
+                    <p className="region">📍 {item.region}</p>
+                    <p>{item.locationDetail}</p>
+                    <details>
+                      <summary>Fundanleitung & Prüfdetails</summary>
+                      <p>{item.howToFind}</p>
+                      <p className="sourceMeta"><b>Quellenprüfung:</b> {item.verification}</p>
+                      <p className="sourceMeta"><b>Quelle:</b> {item.sourceName} · {item.sourceStatus}</p>
+                      {item.firstSeenDate && <p className="sourceMeta"><b>Erstveröffentlicht / aktualisiert:</b> {item.firstSeenDate}</p>}
+                      <p className="sourceMeta"><b>Zuletzt geprüft:</b> {item.checkedAt}</p>
+                      {item.mapX !== null && item.mapY !== null && <p className="sourceMeta"><b>Kartenkoordinaten:</b> X {item.mapX}, Y {item.mapY}</p>}
+                    </details>
+                    <div className="cardActions">
+                      <span>{found[item.id] ? "Als gefunden markiert" : "Noch offen"}</span>
+                      <button className={found[item.id] ? "markButton marked" : "markButton"} onClick={() => void toggle(item.id)}>
+                        {found[item.id] ? "✓ Gefunden" : "Als gefunden markieren"}
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+            <p className="catalogFootnote">„Bestätigt“ bezeichnet Community-Nachweise und ist keine offizielle Rockstar-Bestätigung. Nicht verifizierte Hinweise werden getrennt geführt.</p>
+          </section>
+        )}
+
+        {tab === "fortschritt" && (
+          <section className="content progressPage">
+            <div className="sectionHeading">
+              <div><span className="sectionKicker">03 / DEIN ABENTEUER</span><h2>100% Fortschritt</h2></div>
+              <p>Deine persönliche Übersicht über alle abgehakten LEONIDA-Fundorte.</p>
+            </div>
+            <div className="progressHero">
+              <div className="progressHeroNumber">{completion}<span>%</span></div>
+              <div className="progressHeroCopy">
+                <b>{foundCount} von {locations.length} Fundorten erledigt</b>
+                <span>Der Fortschritt bezieht sich auf den LEONIDA-Katalog, nicht auf den internen GTA-VI-Spielstand.</span>
+              </div>
+              <div className="progressTrack"><i style={{ width: completion + "%" }} /></div>
+            </div>
+            <div className="progressSummaryGrid">
+              <div><small>Erledigt</small><strong>{foundCount}</strong></div>
+              <div><small>Noch offen</small><strong>{Math.max(0, locations.length - foundCount)}</strong></div>
+              <div><small>Kataloggröße</small><strong>{locations.length}</strong></div>
+            </div>
+            <button onClick={() => setTab("fundorte")}>Fundorte anzeigen</button>
+          </section>
+        )}
+
+        {tab === "konto" && (
+          <section className="content accountPage">
+            <div className="sectionHeading">
+              <div><span className="sectionKicker">04 / DEIN PROFIL</span><h2>Konto & Synchronisierung</h2></div>
+              <p>Dein Fortschritt bleibt an deinem Konto und kann auf deinen Geräten synchronisiert werden.</p>
+            </div>
+            <div className="accountStatusCard">
+              <span className="accountStatusDot" />
+              <div><b>{user ? "Du bist angemeldet" : "Du bist im Gastmodus"}</b><small>{user ?? "Dein Fortschritt wird aktuell nur in diesem Browser gespeichert."}</small></div>
+              <button onClick={() => void accountAction()}>{user ? "Abmelden" : "Anmelden / Registrieren"}</button>
+            </div>
+            <p className="status">{message}</p>
+            <div className="ps5Notice">
+              <span className="ps5NoticeIcon">PS5</span>
+              <div>
+                <b>PS5-Spielstand automatisch importieren</b>
+                <p>Ein direkter Import eines PS5-Spielstands ist derzeit nicht möglich. Die PS5 erlaubt bei PS5-Spielen keinen Export des Speicherstands auf USB. PlayStation-Plus-Cloud-Saves sind für die Konsolensynchronisierung gedacht und stehen einer Website nicht als auslesbare Datei zur Verfügung.</p>
+                <small>Wir können deinen Fortschritt daher vorerst über die LEONIDA-Checkliste erfassen. Eine spätere Screenshot-Erkennung wäre eine separate, manuelle Komfortfunktion.</small>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {tab === "infos" && (
+          <section className="content infoPage">
+            <div className="sectionHeading">
+              <div><span className="sectionKicker">05 / PROJEKT & DATEN</span><h2>Infos & Transparenz</h2></div>
+              <p>Was in LEONIDA enthalten ist und wie bestätigte Fundorte eingeordnet werden.</p>
+            </div>
+            <div className="infoGrid">
+              <article><b>Eine eigene Oberfläche</b><p>Karten, Fundorte, Fortschritt und Konto bleiben innerhalb der LEONIDA-Website. Kartenansichten werden unter derselben Website-Adresse ausgeliefert; es gibt keine externen Karten-iFrames.</p></article>
+              <article><b>Community-Daten</b><p>Die Fundorte beruhen auf dokumentierten Community-Hinweisen. „Bestätigt“ ist keine offizielle Rockstar-Kennzeichnung.</p></article>
+              <article><b>Dein Fortschritt</b><p>Ohne Anmeldung bleibt dein Fortschritt lokal im Browser. Mit Anmeldung kann er über dein LEONIDA-Konto synchronisiert werden.</p></article>
+              <article><b>Offene Hinweise</b><p>Nicht ausreichend belegte Hinweise werden getrennt angezeigt und nicht als bestätigte Fundorte gezählt.</p></article>
+            </div>
+            <h3 className="subSectionTitle">Offene Prüfhinweise</h3>
+            <div className="unverifiedGrid">
+              {unverifiedLeads.map(lead => (
+                <article className="unverifiedCard" key={lead.id}>
+                  <div className="unverifiedBadge">⚠ UNBESTÄTIGT</div>
+                  <b>{lead.title}</b><span>{lead.region} · {lead.category}</span>
+                  <p>{lead.reason}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <footer className="footerRefined">
+          <span className="footerBrand">LEONIDA 100%</span>
+          <span>Inoffizielles Fanprojekt · Nicht mit Rockstar Games oder Take-Two verbunden.</span>
+        </footer>
+      </main>
+
+      {showAuth && (
+        <div className="authOverlay" onMouseDown={event => { if (event.target === event.currentTarget) setShowAuth(false); }}>
+          <section className="authDialog" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+            <button className="authClose" type="button" onClick={() => setShowAuth(false)} aria-label="Anmeldefenster schließen">×</button>
+            <img src="/brand/leonida-logo.webp" alt="LEONIDA 100%" className="authLogo" />
+            <span className="sectionKicker">DEIN PROFIL</span>
+            <h2 id="authTitle">{authMode === "login" ? "Willkommen zurück." : "Werde Teil von LEONIDA."}</h2>
+            <p>{authMode === "login" ? "Melde dich an und setze deinen Fortschritt fort." : "Erstelle dein Konto und nimm deinen Fortschritt auf all deine Geräte mit."}</p>
+            <div className="authModeTabs">
+              <button className={authMode === "login" ? "active" : ""} onClick={() => { setAuthMode("login"); setMessage(""); }}>Anmelden</button>
+              <button className={authMode === "signup" ? "active" : ""} onClick={() => { setAuthMode("signup"); setMessage(""); }}>Registrieren</button>
+            </div>
+            <form onSubmit={handleAuth}>
+              <label>E-Mail-Adresse<input type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} placeholder="name@beispiel.de" /></label>
+              <label>Passwort<input type="password" autoComplete={authMode === "login" ? "current-password" : "new-password"} required minLength={6} value={password} onChange={event => setPassword(event.target.value)} placeholder="Mindestens 6 Zeichen" /></label>
+              <button type="submit" className="authSubmit" disabled={authLoading || !supabase}>{authLoading ? "Einen Moment …" : authMode === "login" ? "Anmelden" : "Konto erstellen"}</button>
+            </form>
+            {message && <p className="authMessage" role="status">{message}</p>}
+            {!supabase && <p className="warning">Die Konto-Funktion ist für dieses Deployment nicht eingerichtet.</p>}
+            <small className="authFootnote">Du kannst LEONIDA weiterhin ohne Konto im Gastmodus nutzen.</small>
+          </section>
+        </div>
+      )}
+    </>
+  );
 }
