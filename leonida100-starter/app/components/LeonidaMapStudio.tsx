@@ -459,7 +459,7 @@ function Map3DView({
         mapRef.current = map;
         map.addEventListener("mapmousemove", (event) => {
           const point = event.detail as { x?: number | null; y?: number | null };
-          if (Number.isFinite(point.x) && Number.isFinite(point.y)) {
+          if (typeof point.x === "number" && Number.isFinite(point.x) && typeof point.y === "number" && Number.isFinite(point.y)) {
             pointRef.current = { x: Number(point.x), y: Number(point.y) };
           }
         });
