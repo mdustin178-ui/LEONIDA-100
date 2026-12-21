@@ -4,7 +4,12 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const upstream = await fetch("https://api.gtadb.org/data/6/elevation.bin", {
-      headers: { "User-Agent": "LEONIDA-100/1.0 terrain data proxy" },
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; LEONIDA-100/1.0)",
+        "Accept": "application/octet-stream,*/*",
+        "Origin": "https://map.gtadb.org",
+        "Referer": "https://map.gtadb.org/"
+      },
       next: { revalidate: 604800 }
     });
     if (!upstream.ok || !upstream.body) {
