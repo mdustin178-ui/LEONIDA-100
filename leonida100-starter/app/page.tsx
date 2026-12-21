@@ -214,6 +214,21 @@ export default function Home() {
     setMessage("");
   }
 
+  function showOnMap(entry: typeof locations[number]) {
+    if (entry.mapX === null || entry.mapY === null) return;
+    const mapRadius = (entry as typeof entry & { mapRadius?: number | null }).mapRadius;
+    const mapPrecision = (entry as typeof entry & { mapPrecision?: "exact" | "area" }).mapPrecision;
+    setMapFocus({
+      id: entry.id,
+      name: entry.title,
+      x: entry.mapX,
+      y: entry.mapY,
+      radius: mapRadius ?? null,
+      precision: mapPrecision ?? (mapRadius ? "area" : "exact")
+    });
+    setTab("karte");
+  }
+
   async function accountAction() {
     if (!supabase || !user) {
       openAuth("login");
@@ -293,7 +308,9 @@ export default function Home() {
           {([
             ["karte", "Karte"],
             ["fundorte", "Fundorte"],
+            ["erkundungen", "Erkundungen"],
             ["fortschritt", "100% Fortschritt"],
+            ["erfolge", "Erfolge"],
             ["konto", "Konto"],
             ["infos", "Infos"]
           ] as [Tab, string][]).map(([id, label], index) => (
@@ -309,7 +326,7 @@ export default function Home() {
               <div><span className="sectionKicker">01 / DIE WELT</span><h2>Kartenansicht</h2></div>
               <p>Alle Kartenansichten bleiben innerhalb von LEONIDA und deiner Website-Adresse.</p>
             </div>
-            <LeonidaMapStudio />
+            <LeonidaMapStudio focusTarget={mapFocus} onClearFocus={() => setMapFocus(null)} />
           </section>
         )}
 
