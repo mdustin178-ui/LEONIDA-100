@@ -2279,6 +2279,135 @@ const researchedHuntingEntries: LocationEntry[] = [
   }
 ];
 
+const researchedRaceEntries: LocationEntry[] = [
+  {
+    "id": "activity-race-thrillbilly-mud-club-oval",
+    "title": "Rennen · Thrillbilly Mud Club Oval Track Races",
+    "category": "activities",
+    "region": "South Kelly County · Thrillbilly Mud Club",
+    "locationDetail": "Offizieller Rennstartpunkt laut GTA6-GPS-Communitykarte. Der Marker verwendet die dort dokumentierten Ingame-Koordinaten.",
+    "howToFind": "Den Rennstartpunkt auf der LEONIDA-Karte ansteuern. Vor dem Start die Rennmarkierung bzw. den Veranstaltungsstart am Ort prüfen.",
+    "sourceName": "GTA6 GPS — Race Map",
+    "sourceStatus": "Ingame-Kartenpunkt · geprüft 21.12.2026",
+    "verification": "Der Rennpunkt ist in der GTA6-GPS-Rennkarte mit Ingame-Koordinaten aufgeführt.",
+    "sourceUrl": "https://gta6gps.com/map/game/races",
+    "mapUrl": "https://gta6gps.com/map/game/races",
+    "firstSeenDate": null,
+    "mapX": -3926,
+    "mapY": 4987,
+    "checkedAt": "2026-12-21",
+    "status": "confirmed"
+  },
+  {
+    "id": "activity-race-hit-n-run-salton",
+    "title": "Rennen · Hit’n Run VC: Salton",
+    "category": "activities",
+    "region": "Salton · Vice City",
+    "locationDetail": "Offizieller Rennstartpunkt laut GTA6-GPS-Communitykarte. Der Marker verwendet die dort dokumentierten Ingame-Koordinaten.",
+    "howToFind": "Den Rennstartpunkt auf der LEONIDA-Karte ansteuern. Vor dem Start die Rennmarkierung bzw. den Veranstaltungsstart am Ort prüfen.",
+    "sourceName": "GTA6 GPS — Race Map",
+    "sourceStatus": "Ingame-Kartenpunkt · geprüft 21.12.2026",
+    "verification": "Der Rennpunkt ist in der GTA6-GPS-Rennkarte mit Ingame-Koordinaten aufgeführt.",
+    "sourceUrl": "https://gta6gps.com/map/game/races",
+    "mapUrl": "https://gta6gps.com/map/game/races",
+    "firstSeenDate": null,
+    "mapX": -1328,
+    "mapY": -423,
+    "checkedAt": "2026-12-21",
+    "status": "confirmed"
+  },
+  {
+    "id": "activity-race-hit-n-run-la-perle",
+    "title": "Rennen · Hit’n Run VC: La Perle",
+    "category": "activities",
+    "region": "La Perle · Vice City",
+    "locationDetail": "Offizieller Rennstartpunkt laut GTA6-GPS-Communitykarte. Der Marker verwendet die dort dokumentierten Ingame-Koordinaten.",
+    "howToFind": "Den Rennstartpunkt auf der LEONIDA-Karte ansteuern. Vor dem Start die Rennmarkierung bzw. den Veranstaltungsstart am Ort prüfen.",
+    "sourceName": "GTA6 GPS — Race Map",
+    "sourceStatus": "Ingame-Kartenpunkt · geprüft 21.12.2026",
+    "verification": "Der Rennpunkt ist in der GTA6-GPS-Rennkarte mit Ingame-Koordinaten aufgeführt.",
+    "sourceUrl": "https://gta6gps.com/map/game/races",
+    "mapUrl": "https://gta6gps.com/map/game/races",
+    "firstSeenDate": null,
+    "mapX": -640,
+    "mapY": 1944,
+    "checkedAt": "2026-12-21",
+    "status": "confirmed"
+  },
+  {
+    "id": "activity-race-redshaws-gasoline-race",
+    "title": "Rennen · Street Race near Redshaw’s Gasoline",
+    "category": "activities",
+    "region": "Lummox County · Redshaw’s Gasoline",
+    "locationDetail": "Offizieller Rennstartpunkt laut GTA6-GPS-Communitykarte. Der Marker verwendet die dort dokumentierten Ingame-Koordinaten.",
+    "howToFind": "Den Rennstartpunkt auf der LEONIDA-Karte ansteuern. Vor dem Start die Rennmarkierung bzw. den Veranstaltungsstart am Ort prüfen.",
+    "sourceName": "GTA6 GPS — Race Map",
+    "sourceStatus": "Ingame-Kartenpunkt · geprüft 21.12.2026",
+    "verification": "Der Rennpunkt ist in der GTA6-GPS-Rennkarte mit Ingame-Koordinaten aufgeführt.",
+    "sourceUrl": "https://gta6gps.com/map/game/races",
+    "mapUrl": "https://gta6gps.com/map/game/races",
+    "firstSeenDate": null,
+    "mapX": -3131,
+    "mapY": 7016,
+    "checkedAt": "2026-12-21",
+    "status": "confirmed"
+  },
+  {
+    "id": "activity-race-animal-crackers-ranchers",
+    "title": "Rennen · Animal Crackers: Ranchers",
+    "category": "activities",
+    "region": "Kelly County · Ranchers",
+    "locationDetail": "Offizieller Rennstartpunkt laut GTA6-GPS-Communitykarte. Der Marker verwendet die dort dokumentierten Ingame-Koordinaten.",
+    "howToFind": "Den Rennstartpunkt auf der LEONIDA-Karte ansteuern. Vor dem Start die Rennmarkierung bzw. den Veranstaltungsstart am Ort prüfen.",
+    "sourceName": "GTA6 GPS — Race Map",
+    "sourceStatus": "Ingame-Kartenpunkt · geprüft 21.12.2026",
+    "verification": "Der Rennpunkt ist in der GTA6-GPS-Rennkarte mit Ingame-Koordinaten aufgeführt.",
+    "sourceUrl": "https://gta6gps.com/map/game/races",
+    "mapUrl": "https://gta6gps.com/map/game/races",
+    "firstSeenDate": null,
+    "mapX": -1444,
+    "mapY": 6537,
+    "checkedAt": "2026-12-21",
+    "status": "confirmed"
+  },
+  {
+    "id": "activity-race-hit-n-run-ocean-beach",
+    "title": "Rennen · Hit’n Run VC: Ocean Beach",
+    "category": "activities",
+    "region": "Ocean Beach · Vice Beach",
+    "locationDetail": "Offizieller Rennstartpunkt laut GTA6-GPS-Communitykarte. Der Marker verwendet die dort dokumentierten Ingame-Koordinaten.",
+    "howToFind": "Den Rennstartpunkt auf der LEONIDA-Karte ansteuern. Vor dem Start die Rennmarkierung bzw. den Veranstaltungsstart am Ort prüfen.",
+    "sourceName": "GTA6 GPS — Race Map",
+    "sourceStatus": "Ingame-Kartenpunkt · geprüft 21.12.2026",
+    "verification": "Der Rennpunkt ist in der GTA6-GPS-Rennkarte mit Ingame-Koordinaten aufgeführt.",
+    "sourceUrl": "https://gta6gps.com/map/game/races",
+    "mapUrl": "https://gta6gps.com/map/game/races",
+    "firstSeenDate": null,
+    "mapX": 1422,
+    "mapY": 1322,
+    "checkedAt": "2026-12-21",
+    "status": "confirmed"
+  },
+  {
+    "id": "activity-race-animal-crackers-grayson",
+    "title": "Rennen · Animal Crackers: Grayson",
+    "category": "activities",
+    "region": "Lummox County · Grayson",
+    "locationDetail": "Offizieller Rennstartpunkt laut GTA6-GPS-Communitykarte. Der Marker verwendet die dort dokumentierten Ingame-Koordinaten.",
+    "howToFind": "Den Rennstartpunkt auf der LEONIDA-Karte ansteuern. Vor dem Start die Rennmarkierung bzw. den Veranstaltungsstart am Ort prüfen.",
+    "sourceName": "GTA6 GPS — Race Map",
+    "sourceStatus": "Ingame-Kartenpunkt · geprüft 21.12.2026",
+    "verification": "Der Rennpunkt ist in der GTA6-GPS-Rennkarte mit Ingame-Koordinaten aufgeführt.",
+    "sourceUrl": "https://gta6gps.com/map/game/races",
+    "mapUrl": "https://gta6gps.com/map/game/races",
+    "firstSeenDate": null,
+    "mapX": -5773,
+    "mapY": 6610,
+    "checkedAt": "2026-12-21",
+    "status": "confirmed"
+  }
+];
+
 export const locations: LocationEntry[] = [
   {
     "id": "weapon-sm69-radio-tower",
@@ -3092,5 +3221,6 @@ export const locations: LocationEntry[] = [
   },
   ...wainkEntries,
   ...researchedAnimalEntries,
-  ...researchedHuntingEntries
+  ...researchedHuntingEntries,
+  ...researchedRaceEntries
 ];
