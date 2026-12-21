@@ -1,26 +1,38 @@
 # LEONIDA 100% — GTA VI Fundort-Tracker
 
-Deutschsprachiges, responsives Fanprojekt für Vice City und Leonida. Die Oberfläche nutzt eine Vice-City-Farbwelt, eine eingebettete Community-Karte und einen eigenen, quellengeprüften Fundort-Katalog.
+Deutschsprachiges, responsives Fanprojekt für Vice City und Leonida. Die Website enthält eine eigene Kartenoberfläche, einen quellengeprüften Fundort-Katalog und ein persönliches Fortschrittssystem.
 
-## Aktueller Stand
+## Kartenstudio
+
+Die Kartenansicht wird vollständig innerhalb von LEONIDA gerendert. Es werden keine externen Karten-Webseiten in iFrames geöffnet und die Karten-Modi leiten nicht auf andere Websites weiter.
+
+- **Ingame 2D:** Open GTA 6 Map Raster-Kacheln mit eigenem Canvas-Renderer, Zoom und Verschieben.
+- **Satellit 2D:** GTADB-Satelliten-Kacheln, ebenfalls im eigenen Canvas-Renderer.
+- **3D Terrain:** WebGL-2-Terrainrenderer von GTADB mit echter Höhenkarte, frei beweglicher Kamera sowie Zoom und Drehen. Das ist eine 3D-Geländeansicht, keine vollständig modellierte 3D-Stadt mit sämtlichen Gebäuden.
+- **Eigene Marker:** Über „Marker setzen“ kann ein Punkt auf der aktuellen Ansicht platziert und benannt werden. Die Koordinaten werden in den drei Ansichten wiederverwendet.
+- **Marker-Speicherung:** Eigene Marker werden im Browser unter `localStorage` gespeichert. Sie bleiben nach einem Reload auf demselben Browser/Gerät erhalten. Gerätesynchronisierung über Supabase ist für diese Marker noch nicht eingerichtet.
+- **Fundort-Overlay:** Die geprüften Katalog-Fundorte werden vorerst nicht als Karten-Overlay dargestellt. Die Fundortliste bleibt unterhalb des Kartenstudios separat.
+
+### Kartenquellen und Lizenzhinweise
+
+- Ingame-Kacheln: Open GTA 6 Map, GitHub-Repository https://github.com/fbritoferreira/gta6. Vorgesehene Namensnennung: **“Map data from Open GTA 6 Map (fbritoferreira), CC BY 4.0”**.
+- Satellitenkacheln und GTADB-Terrain-Kacheln: GTADB. Vorgesehene Namensnennung: **“GTA VI Map Tiles (CC BY 4.0) — https://map.gtadb.org”**.
+- 3D-Terrainrenderer: GTADB.ORG, MIT-Lizenz; die vollständige Lizenz liegt unter `public/vendor/gtadb/LICENSE`.
+- Die 3D-Karte bezieht Höheninformationen aus dem GTADB-Elevation-Datensatz. Der Build versucht, die Datei als `public/map-data/elevation.bin` vorzubereiten; bei fehlender Datei gibt es eine same-origin API-Fallbackroute.
+- Kartendaten und Spielmarken sind Community-Inhalte, keine offiziellen Rockstar-Daten.
+
+### Same-origin-Auslieferung
+
+Die Browseroberfläche fragt LEONIDA-eigene Routen unter `/api/map/... ` an. Die Ingame-Kacheln werden anhand des öffentlichen Open-GTA-6-Map-Repositories ausgeliefert. GTADB-Satellitenkacheln und Höheninformationen werden über Server-Routen mit Cache-Headern bereitgestellt. Dadurch bleibt die Kartenbedienung auf der LEONIDA-Domain; es wird kein Fremd-Website-Frame eingebettet.
+
+## Fundort-Katalog und Fortschritt
 
 - **45 einzeln benannte Katalogeinträge** in `data/locations.ts`, jeweils mit Kategorie, Region, Ortsbeschreibung, Fundanleitung, Quellenlink, Prüfdatum und Status.
 - **Unbestätigte Hinweise separat:** `data/unverified-leads.ts`. Diese werden im Bereich „Daten & Quellen“ ausdrücklich als unbestätigt angezeigt und nicht in den bestätigten Katalog eingemischt.
 - Rechercheprotokoll und Ausschlüsse: `data/RESEARCH_NOTES.md`.
 - Kategorien, Suche, Detailanleitungen, Quell- und Kartenlinks sowie „Als gefunden markieren“ funktionieren für den eigenen Katalog.
-- Persönlicher Fortschritt: lokal gespeichert; nach Anmeldung über die bestehende Supabase-Tabelle `user_progress` synchronisiert, sofern Auth und Tabellenrechte korrekt eingerichtet sind.
-- Die Fortschrittsmarkierungen in der eingebetteten Drittanbieter-Karte sind nicht automatisch mit dem LEONIDA-Konto verbunden.
-
-## Karte, Lizenz und Grenzen
-
-- Die interaktive Ingame-Karte wird direkt über den ausdrücklich für Einbettungen vorgesehenen Endpunkt von GTA6 Land angezeigt: https://gta6land.com/embed/map?lang=de
-- Der Anbieter dokumentiert die Einbettung ausdrücklich, unterstützt Deutsch und nennt 5.167 Orte in 82 Kategorien (Stand der aktuell geprüften Anbieterseite). Die Karte ist eine Community-Karte; einzelne Positionen können laut Anbieter noch einige Meter abweichen.
-- Der Button „Ganze Karte öffnen“ öffnet die vollständige deutsche Karte: https://gta6land.com/de/map
-- Die Karte muss mit sichtbarer Attribution und einem normalen Link unter dem Frame eingebettet bleiben. Diese Quellenzeile ist in LEONIDA sichtbar eingebaut. Einbettungsbedingungen: https://gta6land.com/embed
-- Eine separate 2D-Satellitenansicht ist über GTAMap.io verfügbar: https://gtamap.io/gta-6-satellite-map/. GTAMap.io blockiert die Einbettung in fremde Seiten (Browser-Screenshot zeigte „Verbindung abgelehnt“); deshalb öffnet diese Ansicht in einem neuen Tab und wird nicht in einem leeren iFrame vorgetäuscht.
-- Eine echte 3D-Ansicht ist weiterhin nicht verfügbar und wird als Vorschau gekennzeichnet.
-- Community-Verifizierung ist keine offizielle Rockstar-Bestätigung. Nicht einzeln benannte Summen oder ungeklärte Hinweise werden nicht als bestätigte Orte ausgegeben.
-- Die Fundortliste ist derzeit eine versionierte TypeScript-Datenquelle im Repository, keine Supabase-Standorttabelle. Die bestehende Supabase-Tabelle `user_progress` bleibt ausschließlich für persönliche Fundort-Markierungen zuständig.
+- Persönlicher Fundort-Fortschritt: lokal gespeichert; nach Anmeldung über die bestehende Supabase-Tabelle `user_progress` synchronisiert, sofern Auth und Tabellenrechte korrekt eingerichtet sind.
+- Der eigene Markerbestand auf der Karte ist davon getrennt und aktuell lokal im Browser gespeichert.
 
 ## Lokal starten (Windows)
 
@@ -31,6 +43,8 @@ Deutschsprachiges, responsives Fanprojekt für Vice City und Leonida. Die Oberfl
 5. Supabase Project URL und Publishable Key in `.env.local` eintragen.
 6. `npm run dev`
 7. Browser öffnen: http://localhost:3000
+
+Die `predev`- und `prebuild`-Skripte versuchen, die 3D-Höhendaten lokal vorzubereiten.
 
 ## Online-Veröffentlichung
 
