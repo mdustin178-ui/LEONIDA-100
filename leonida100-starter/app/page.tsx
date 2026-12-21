@@ -216,8 +216,8 @@ export default function Home() {
 
   function showOnMap(entry: typeof locations[number]) {
     if (entry.mapX === null || entry.mapY === null) return;
-    const mapRadius = (entry as typeof entry & { mapRadius?: number | null }).mapRadius;
-    const mapPrecision = (entry as typeof entry & { mapPrecision?: "exact" | "area" }).mapPrecision;
+    const mapRadius = entry.mapRadius;
+    const mapPrecision = entry.mapPrecision;
     setMapFocus({
       id: entry.id,
       name: entry.title,
