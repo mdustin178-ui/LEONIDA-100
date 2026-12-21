@@ -287,11 +287,16 @@ export default function Home() {
     return matchesCategory && matchesSearch && matchesProgress;
   }), [selected, search, progressFilter, found]);
 
-  const wainkFound = locations.filter(item => item.category === "waink-scans" && found[item.id]).length + approvedCommunity.filter(item => item.category === "waink-scans" && found[item.id]).length;
-  const requiredWainkProgress = Math.min(wainkFound, 100);
-  const otherFound = locations.filter(item => item.category !== "waink-scans" && found[item.id]).length + approvedCommunity.filter(item => item.category !== "waink-scans" && found[item.id]).length;
-  const totalEntryCount = locations.filter(item => item.category !== "waink-scans").length + 100 + approvedCommunity.filter(item => item.category !== "waink-scans").length;
-  const foundCount = otherFound + requiredWainkProgress;
+  const goalCategories = ["waink-scans", "cocaine-flamingos"];
+  const goalProgress = goalCategories.reduce((total, category) => {
+    const foundInGroup = locations.filter(item => item.category === category && found[item.id]).length + approvedCommunity.filter(item => item.category === category && found[item.id]).length;
+    return total + Math.min(foundInGroup, 100);
+  }, 0);
+  const otherLocations = locations.filter(item => !goalCategories.includes(item.category));
+  const otherCommunity = approvedCommunity.filter(item => !goalCategories.includes(item.category));
+  const otherFound = otherLocations.filter(item => found[item.id]).length + otherCommunity.filter(item => found[item.id]).length;
+  const totalEntryCount = otherLocations.length + otherCommunity.length + (goalCategories.length * 100);
+  const foundCount = otherFound + goalProgress;
   const completion = totalEntryCount ? Math.round(foundCount / totalEntryCount * 100) : 0;
 
   return (
