@@ -422,25 +422,83 @@ function Map3DView({
         await loadGtadbRenderer();
         if (cancelled || !mountRef.current || !window.gtadb?.Map3D) return;
 
-        const getElevation = async () => {
-          let response = await fetch("/map-data/elevation.bin", { cache: "force-cache" });
-          if (!response.ok) {
-            response = await fetch("/api/map/elevation", { cache: "no-store" });
+        type ElevationData = {
+          width: number;
+          height: number;
+          scaleXY: number;
+          scaleZ: number;
+          zero: [number, number];
+          offset: number;
+          pixels: Uint16Array;
+        };
+        let elevationData: ElevationData | null = null;
+        let elevationPromise: Promise<ElevationData> | null = null;
+
+        const loadElevation = async (): Promise<ElevationData> => {
+          const candidates = [
+            "/map-data/elevation.bin",
+            "/api/map/elevation",
+            "https://api.gtadb.org/data/6/elevation.bin"
+          ];
+          let bytes: ArrayBuffer | null = null;
+          for (const url of candidates) {
+            try {
+              const response = await fetch(url, {
+                cache: "force-cache",
+                mode: url.startsWith("http") ? "cors" : "same-origin"
+              });
+              if (!response.ok) continue;
+              const candidate = await response.arrayBuffer();
+              if (candidate.byteLength === 1485 * 1997 * 2) {
+                bytes = candidate;
+                break;
+              }
+            } catch {
+              // Try the next same-origin / browser-readable source.
+            }
           }
-          if (!response.ok) throw new Error("Höhendaten für die 3D-Karte konnten nicht geladen werden.");
-          const pixels = new Uint16Array(await response.arrayBuffer());
-          if (pixels.length !== 1485 * 1997) {
-            throw new Error("Die Terrain-Höhendaten haben ein unerwartetes Format.");
+          if (!bytes) {
+            throw new Error("Die Höhenkarte ist derzeit nicht abrufbar. Die 3D-Ansicht benötigt die GTADB-Terrain-Datei.");
           }
-          return {
+          const data: ElevationData = {
             width: 1485,
             height: 1997,
             scaleXY: 0.1,
             scaleZ: 92.466616,
             zero: [1075, 1075],
             offset: -303.1033271360121,
-            pixels
+            pixels: new Uint16Array(bytes)
           };
+          elevationData = data;
+          return data;
+        };
+
+        // GTADB calls getElevation() once to load the heightmap and then
+        // synchronously calls getElevation(x, y) while picking terrain points.
+        const getElevation = (x?: number, y?: number): Promise<ElevationData> | number | null => {
+          if (typeof x === "number" && typeof y === "number") {
+            const data = elevationData;
+            if (!data) return null;
+            const imageX = data.zero[0] + x * data.scaleXY;
+            const imageY = data.zero[1] - y * data.scaleXY;
+            if (
+              imageX < 0 || imageX > data.width - 1 ||
+              imageY < 0 || imageY > data.height - 1
+            ) return null;
+            const x0 = Math.floor(imageX);
+            const y0 = Math.floor(imageY);
+            const x1 = Math.min(data.width - 1, x0 + 1);
+            const y1 = Math.min(data.height - 1, y0 + 1);
+            const tx = imageX - x0;
+            const ty = imageY - y0;
+            const valueAt = (px: number, py: number) => data.pixels[py * data.width + px];
+            const top = valueAt(x0, y0) * (1 - tx) + valueAt(x1, y0) * tx;
+            const bottom = valueAt(x0, y1) * (1 - tx) + valueAt(x1, y1) * tx;
+            const value = top * (1 - ty) + bottom * ty;
+            return value === 0 ? null : value / data.scaleZ + data.offset;
+          }
+          if (!elevationPromise) elevationPromise = loadElevation();
+          return elevationPromise;
         };
 
         const data = markersForGtadb(markersRef.current);
