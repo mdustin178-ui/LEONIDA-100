@@ -72,7 +72,8 @@ create index if not exists community_location_submissions_status_idx
 
 alter table public.community_location_submissions enable row level security;
 
-grant select, insert on public.community_location_submissions to anon, authenticated;
+grant select on public.community_location_submissions to anon, authenticated;
+grant insert on public.community_location_submissions to authenticated;
 
 drop policy if exists "Community submissions are publicly readable" on public.community_location_submissions;
 create policy "Community submissions are publicly readable"
@@ -82,13 +83,14 @@ create policy "Community submissions are publicly readable"
   using (true);
 
 drop policy if exists "Anyone can submit a pending location" on public.community_location_submissions;
-create policy "Anyone can submit a pending location"
+drop policy if exists "Signed-in members can submit pending locations" on public.community_location_submissions;
+create policy "Signed-in members can submit pending locations"
   on public.community_location_submissions
   for insert
-  to anon, authenticated
+  to authenticated
   with check (
     status = 'pending'
-    and submitted_by is not distinct from (select auth.uid())
+    and submitted_by = (select auth.uid())
   );
 
 alter publication supabase_realtime add table public.community_location_submissions;
