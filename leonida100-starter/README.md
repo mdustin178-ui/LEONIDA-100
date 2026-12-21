@@ -13,12 +13,12 @@ Deutschsprachiges, responsives Fanprojekt für Vice City und Leonida. Die Oberfl
 
 ## Karte, Lizenz und Grenzen
 
-- Die Ingame-Karte verwendet GTAMap.io: https://gtamap.io/ (Ingame map, Community map und Streets als externe Kartenlayer).
-- Eine separate 2D-Satellitenansicht ist über GTAMap.io verfügbar: https://gtamap.io/gta-6-satellite-map/. Sie kombiniert Community-Luftbildmaterial, Gelände und GTA-VI-Bodentexturen; Detailgrad variiert regional.
-- Der Button „Ganze Karte öffnen“ öffnet die aktuell ausgewählte externe Kartenansicht in einem neuen Tab.
-- Die vorherige Open-GTA-6-Map-Einbettung wurde entfernt. Deren Kreise konnten sowohl Pin-Cluster als auch Suchradius-Flächen für bestimmte Fundbereiche darstellen.
-- Die 3D-Schaltfläche ist eine gekennzeichnete Vorschau. Die verfügbare offene Kartengrundlage liefert keine vollständigen echten 3D-Gebäudemodelle.
-- GTAMap.io veröffentlicht seine Kartendaten- und Bildquellen in https://gtamap.io/credits/. Die Community-Kartendaten von GTADB und Open GTA 6 Map stehen unter CC BY 4.0; Namensnennung beibehalten. Siehe https://creativecommons.org/licenses/by/4.0/.
+- Die interaktive Ingame-Karte wird direkt über den ausdrücklich für Einbettungen vorgesehenen Endpunkt von GTA6 Land angezeigt: https://gta6land.com/embed/map?lang=de
+- Der Anbieter dokumentiert die Einbettung ausdrücklich, unterstützt Deutsch und nennt 5.167 Orte in 82 Kategorien (Stand der aktuell geprüften Anbieterseite). Die Karte ist eine Community-Karte; einzelne Positionen können laut Anbieter noch einige Meter abweichen.
+- Der Button „Ganze Karte öffnen“ öffnet die vollständige deutsche Karte: https://gta6land.com/de/map
+- Die Karte muss mit sichtbarer Attribution und einem normalen Link unter dem Frame eingebettet bleiben. Diese Quellenzeile ist in LEONIDA sichtbar eingebaut. Einbettungsbedingungen: https://gta6land.com/embed
+- Eine separate 2D-Satellitenansicht ist über GTAMap.io verfügbar: https://gtamap.io/gta-6-satellite-map/. GTAMap.io blockiert die Einbettung in fremde Seiten (Browser-Screenshot zeigte „Verbindung abgelehnt“); deshalb öffnet diese Ansicht in einem neuen Tab und wird nicht in einem leeren iFrame vorgetäuscht.
+- Eine echte 3D-Ansicht ist weiterhin nicht verfügbar und wird als Vorschau gekennzeichnet.
 - Community-Verifizierung ist keine offizielle Rockstar-Bestätigung. Nicht einzeln benannte Summen oder ungeklärte Hinweise werden nicht als bestätigte Orte ausgegeben.
 - Die Fundortliste ist derzeit eine versionierte TypeScript-Datenquelle im Repository, keine Supabase-Standorttabelle. Die bestehende Supabase-Tabelle `user_progress` bleibt ausschließlich für persönliche Fundort-Markierungen zuständig.
 
