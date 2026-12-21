@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { LocationEntry } from "../../data/locations";
+import { supabase } from "../../lib/supabase";
 
 type ExplorationCategory = {
   id: string;
@@ -23,23 +24,125 @@ const categories: ExplorationCategory[] = [
   { id: "besondere-events", title: "Besondere Events", icon: "🎭", description: "Zufallsereignisse und einmalige Begegnungen", sourceCategories: ["random-events"], tone: "events" }
 ];
 
+type CommunitySubmission = {
+  id: string;
+  created_at: string;
+  title: string;
+  category: string;
+  region: string;
+  location_detail: string;
+  location_type: "exact" | "area" | "unknown";
+  map_x: number | null;
+  map_y: number | null;
+  map_radius: number | null;
+  how_to_find: string | null;
+  evidence_url: string | null;
+  evidence_note: string | null;
+  display_name: string | null;
+  status: "pending" | "verified" | "rejected";
+};
+
+type MapEntry = {
+  id: string;
+  title: string;
+  mapX: number | null;
+  mapY: number | null;
+  mapRadius?: number | null;
+  mapPrecision?: "exact" | "area";
+};
+
 type Props = {
   locations: LocationEntry[];
   found: Record<string, boolean>;
   onToggle: (id: string) => void;
-  onShowOnMap: (entry: LocationEntry) => void;
+  onShowOnMap: (entry: MapEntry) => void;
 };
 
 export default function Explorations({ locations, found, onToggle, onShowOnMap }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "open" | "done">("all");
   const [query, setQuery] = useState("");
+  const [communityEntries, setCommunityEntries] = useState<CommunitySubmission[]>([]);
+  const [showSuggestionForm, setShowSuggestionForm] = useState(false);
+  const [suggestionTitle, setSuggestionTitle] = useState("");
+  const [suggestionRegion, setSuggestionRegion] = useState("");
+  const [suggestionDetail, setSuggestionDetail] = useState("");
+  const [suggestionHowTo, setSuggestionHowTo] = useState("");
+  const [suggestionEvidence, setSuggestionEvidence] = useState("");
+  const [suggestionDisplayName, setSuggestionDisplayName] = useState("");
+  const [suggestionCategory, setSuggestionCategory] = useState("autos");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitMessage, setSubmitMessage] = useState("");
 
   const selectedCategory = categories.find(category => category.id === selectedId) ?? null;
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    void supabase
+      .from("community_location_submissions")
+      .select("*")
+      .neq("status", "rejected")
+      .order("created_at", { ascending: false })
+      .limit(200)
+      .then(({ data, error }) => {
+        if (!active || error || !data) return;
+        setCommunityEntries(data as CommunitySubmission[]);
+      });
+
+    const channel = supabase
+      .channel("leonida-community-location-submissions")
+      .on("postgres_changes", {
+        event: "*",
+        schema: "public",
+        table: "community_location_submissions"
+      }, (payload) => {
+        const incoming = (payload.new ?? payload.old) as CommunitySubmission;
+        if (!incoming?.id) return;
+        setCommunityEntries(current => {
+          if (payload.eventType === "DELETE" || incoming.status === "rejected") {
+            return current.filter(item => item.id !== incoming.id);
+          }
+          return [incoming, ...current.filter(item => item.id !== incoming.id)]
+            .sort((a,b) => b.created_at.localeCompare(a.created_at));
+        });
+      })
+      .subscribe();
+
+    return () => {
+      active = false;
+      void supabase?.removeChannel(channel);
+    };
+  }, []);
+
   const entries = useMemo(() => {
     if (!selectedCategory) return [];
-    return locations.filter(entry => selectedCategory.sourceCategories.includes(entry.category));
-  }, [locations, selectedCategory]);
+    const curated = locations.filter(entry => selectedCategory.sourceCategories.includes(entry.category));
+    const community = communityEntries
+      .filter(entry => entry.category === selectedCategory.id && entry.status !== "rejected")
+      .map(entry => ({
+        id: entry.id,
+        title: entry.title,
+        category: selectedCategory.id,
+        region: entry.region,
+        locationDetail: entry.location_detail,
+        howToFind: entry.how_to_find ?? "",
+        sourceName: "LEONIDA-Community",
+        sourceStatus: entry.status === "verified" ? "Community · geprüft" : "Community · neu eingereicht",
+        verification: entry.evidence_note ?? "Von einem Community-Mitglied eingereicht.",
+        sourceUrl: entry.evidence_url ?? "",
+        mapUrl: "",
+        firstSeenDate: null,
+        mapX: entry.map_x,
+        mapY: entry.map_y,
+        mapRadius: entry.map_radius,
+        mapPrecision: entry.location_type === "area" ? "area" as const : entry.location_type === "exact" ? "exact" as const : undefined,
+        checkedAt: entry.created_at.slice(0,10),
+        status: "confirmed" as const,
+        communityStatus: entry.status,
+        displayName: entry.display_name
+      }));
+    return [...curated, ...community];
+  }, [locations, selectedCategory, communityEntries]);
 
   const visibleEntries = useMemo(() => {
     const term = query.trim().toLocaleLowerCase("de");
@@ -52,12 +155,61 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap }
   }, [entries, query, filter, found]);
 
   function categoryCount(category: ExplorationCategory) {
-    return locations.filter(entry => category.sourceCategories.includes(entry.category)).length;
+    const curatedCount = locations.filter(entry => category.sourceCategories.includes(entry.category)).length;
+    const communityCount = communityEntries.filter(entry => entry.category === category.id && entry.status === "verified").length;
+    return curatedCount + communityCount;
   }
 
   function categoryFound(category: ExplorationCategory) {
-    const items = locations.filter(entry => category.sourceCategories.includes(entry.category));
-    return items.filter(entry => found[entry.id]).length;
+    const curated = locations.filter(entry => category.sourceCategories.includes(entry.category));
+    const verifiedCommunity = communityEntries
+      .filter(entry => entry.category === category.id && entry.status === "verified")
+      .map(entry => ({ id: entry.id }));
+    return [...curated, ...verifiedCommunity].filter(entry => found[entry.id]).length;
+  }
+
+  async function submitSuggestion(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) {
+      setSubmitMessage("Die Community-Funktion ist für dieses Deployment noch nicht eingerichtet.");
+      return;
+    }
+    setSubmitting(true);
+    setSubmitMessage("");
+    try {
+      const { data: authData } = await supabase.auth.getUser();
+      const { data, error } = await supabase
+        .from("community_location_submissions")
+        .insert({
+          title: suggestionTitle.trim(),
+          category: selectedCategory?.id ?? suggestionCategory,
+          region: suggestionRegion.trim(),
+          location_detail: suggestionDetail.trim(),
+          location_type: "unknown",
+          how_to_find: suggestionHowTo.trim() || null,
+          evidence_url: suggestionEvidence.trim() || null,
+          display_name: suggestionDisplayName.trim() || null,
+          submitted_by: authData.user?.id ?? null,
+          status: "pending"
+        })
+        .select("*")
+        .single();
+      if (error) throw error;
+      const created = data as CommunitySubmission;
+      setCommunityEntries(current => [created, ...current.filter(item => item.id !== created.id)]);
+      setSuggestionTitle("");
+      setSuggestionRegion("");
+      setSuggestionDetail("");
+      setSuggestionHowTo("");
+      setSuggestionEvidence("");
+      setSuggestionDisplayName("");
+      setShowSuggestionForm(false);
+      setSubmitMessage("Danke! Dein Fundort wurde gespeichert und ist sofort als Community-Hinweis sichtbar. Die Kartenposition wird ergänzt, sobald sie geprüft ist.");
+    } catch (error) {
+      setSubmitMessage(error instanceof Error ? error.message : "Der Fundort konnte nicht gespeichert werden.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -111,7 +263,7 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap }
           <div className="explorationListToolbar">
             <div className="explorationListCount">
               <b>{entries.length} Einträge</b>
-              <span>{entries.filter(entry => found[entry.id]).length} davon gefunden</span>
+              <span>{entries.filter(entry => found[entry.id]).length} davon gefunden · inklusive Community-Hinweisen</span>
             </div>
             <div className="explorationFilters">
               <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Kategorie durchsuchen …" aria-label="Kategorie durchsuchen" />
@@ -120,8 +272,33 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap }
                 <button className={filter === "open" ? "active" : ""} onClick={() => setFilter("open")}>Offen</button>
                 <button className={filter === "done" ? "active" : ""} onClick={() => setFilter("done")}>Gefunden</button>
               </div>
+              <button className="explorationAddButton" onClick={() => { setSuggestionCategory(selectedCategory.id); setShowSuggestionForm(value => !value); setSubmitMessage(""); }}>
+                ＋ Fundort hinzufügen
+              </button>
             </div>
           </div>
+          {showSuggestionForm && (
+            <form className="explorationSuggestionForm" onSubmit={submitSuggestion}>
+              <div className="suggestionFormHeading">
+                <b>Neuen Fundort beitragen</b>
+                <span>Dein Hinweis wird sofort gespeichert und live angezeigt – zunächst als ungeprüfter Community-Eintrag.</span>
+              </div>
+              <div className="suggestionFormGrid">
+                <label>Name des Fundorts<input required minLength={3} maxLength={120} value={suggestionTitle} onChange={event => setSuggestionTitle(event.target.value)} placeholder="z. B. Verstecktes Fahrzeug" /></label>
+                <label>Gebiet / Stadtteil<input required minLength={2} maxLength={120} value={suggestionRegion} onChange={event => setSuggestionRegion(event.target.value)} placeholder="z. B. Vice City · Ocean Beach" /></label>
+                <label className="suggestionWide">Genaue Beschreibung<input required minLength={5} maxLength={1200} value={suggestionDetail} onChange={event => setSuggestionDetail(event.target.value)} placeholder="Straße, Gebäude, Landmarke oder Suchgebiet" /></label>
+                <label className="suggestionWide">Wie findet man es? <span className="suggestionOptional">optional</span><textarea maxLength={2000} value={suggestionHowTo} onChange={event => setSuggestionHowTo(event.target.value)} placeholder="Wegbeschreibung, Bedingungen, Uhrzeit oder Missionsfortschritt …" /></label>
+                <label>Quelle / Video / Beleg <span className="suggestionOptional">optional</span><input type="url" maxLength={500} value={suggestionEvidence} onChange={event => setSuggestionEvidence(event.target.value)} placeholder="https://…" /></label>
+                <label>Dein Anzeigename <span className="suggestionOptional">optional</span><input maxLength={40} value={suggestionDisplayName} onChange={event => setSuggestionDisplayName(event.target.value)} placeholder="z. B. LeonidaHunter" /></label>
+              </div>
+              <p className="suggestionFormNote">Noch kein Karten-Pin? Kein Problem: Wir speichern zuerst den beschriebenen Ort. Ein Marker wird erst gesetzt, wenn die Position auf unserer internen Karte sauber bestimmt ist.</p>
+              <div className="suggestionFormActions">
+                <button type="button" className="explorationCancelButton" onClick={() => setShowSuggestionForm(false)}>Abbrechen</button>
+                <button type="submit" disabled={submitting}>{submitting ? "Wird gespeichert …" : "Fundort einreichen"}</button>
+              </div>
+            </form>
+          )}
+          {submitMessage && <p className="explorationSubmitMessage" role="status">{submitMessage}</p>}
 
           {entries.length === 0 ? (
             <div className="explorationEmpty">
@@ -162,6 +339,9 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap }
                         <p>{entry.howToFind}</p>
                         <small>{entry.verification} · Quelle: {entry.sourceName}</small>
                       </details>
+                      {(entry as LocationEntry & { communityStatus?: "pending" | "verified" }).communityStatus === "pending" && (
+                        <div className="communityPendingTag">COMMUNITY-HINWEIS · IN PRÜFUNG</div>
+                      )}
                       {exactMapPoint ? (
                         <button className="explorationMapButton" onClick={() => onShowOnMap(entry)}>
                           ◎ Auf Karte anzeigen {mapRadius ? "· Fundgebiet" : "· Exakter Fundort"}
