@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 type MapView = "ingame" | "satellite" | "3d";
 type MapPoint = { x: number; y: number };
@@ -536,7 +536,7 @@ export default function LeonidaMapStudio() {
     setPlacingMarker(false);
   }, [markers.length]);
 
-  const saveDraft = useCallback((event: React.FormEvent<HTMLFormElement>) => {
+  const saveDraft = useCallback((event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!draftPoint) return;
     const name = draftName.trim() || `Eigener Marker ${markers.length + 1}`;
