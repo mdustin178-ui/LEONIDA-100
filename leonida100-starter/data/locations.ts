@@ -17,7 +17,7 @@ export type LocationEntry = {
   mapPrecision?: "exact" | "area";
   mapRadius?: number | null;
   checkedAt: string;
-  status: "confirmed";
+  status: "confirmed" | "community";
 };
 
 const wainkEntries: LocationEntry[] = [
@@ -37,7 +37,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-vice-city-sign",
@@ -55,7 +55,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-bonanza-giant",
@@ -73,7 +73,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-bobcat-key-experimental-home",
@@ -91,7 +91,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-lawton-paper-mill",
@@ -109,7 +109,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-farmer-scrumpys-apple-orchard",
@@ -127,7 +127,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-iaa-friends-of-freedom",
@@ -145,7 +145,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-unidentified-building",
@@ -163,7 +163,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-thicc-herbie",
@@ -181,7 +181,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-riquezas-keys-radome",
@@ -199,7 +199,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-gellhorn-fun-fair",
@@ -217,7 +217,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-downtown-periscope",
@@ -235,7 +235,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-st-lucia-lighthouse",
@@ -253,7 +253,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-sky-ride",
@@ -271,7 +271,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-pelican-valley-observation-tower",
@@ -289,7 +289,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-outlaws-cabin",
@@ -307,7 +307,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-belpoint-lighthouse",
@@ -325,7 +325,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-kalaga-lookout",
@@ -343,7 +343,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-grayson-cairns",
@@ -361,7 +361,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-hoffman-observatory",
@@ -379,7 +379,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-dock-ring",
@@ -397,7 +397,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-grayson-assembly",
@@ -415,7 +415,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-wild-hog-point-radar-base",
@@ -433,7 +433,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-howe-dairy-farms-big-udder",
@@ -451,7 +451,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-badger-rd-tower",
@@ -469,7 +469,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-aqua-stadium",
@@ -487,7 +487,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-tuckers-citrus-farms-water-tower",
@@ -505,7 +505,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-sahara-arena",
@@ -523,7 +523,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-fleeca-field",
@@ -541,7 +541,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-tallaloko-amphitheater",
@@ -559,7 +559,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-courtland-park-stadium",
@@ -577,7 +577,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-hovercraft-crash",
@@ -595,7 +595,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-wreck-of-meerwunder",
@@ -613,7 +613,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-anti-sugar-residence",
@@ -631,7 +631,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-derelict-spy-vessel",
@@ -649,7 +649,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-camp-moonflower",
@@ -667,7 +667,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-dead-sharks",
@@ -685,7 +685,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-fossilized-prints",
@@ -703,7 +703,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-beach-party-site",
@@ -721,7 +721,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-fairy-lane",
@@ -739,7 +739,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-mermaid-display",
@@ -757,7 +757,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-imperial-spanish-ruins",
@@ -775,7 +775,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-intriguing-substance",
@@ -793,7 +793,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-halloween-house",
@@ -811,7 +811,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-christmas-house",
@@ -829,7 +829,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-dino-golf",
@@ -847,7 +847,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-noflusher-homestead",
@@ -865,7 +865,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-deserted-home",
@@ -883,7 +883,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-lovers-lookout",
@@ -901,7 +901,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-pet-cemetery",
@@ -919,7 +919,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-desert-island-piano",
@@ -937,7 +937,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-promotional-sand-vehicles",
@@ -955,7 +955,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-belville-topiary",
@@ -973,7 +973,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-abismo-key-carcass",
@@ -991,7 +991,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-wetman-bay-carcass",
@@ -1009,7 +1009,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-goose-key-carcass",
@@ -1027,7 +1027,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-c0-b8-engine",
@@ -1045,7 +1045,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-c0-b8-debris",
@@ -1063,7 +1063,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-c0-b8-fairing",
@@ -1081,7 +1081,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-big-entrance",
@@ -1099,7 +1099,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-fingerpost",
@@ -1117,7 +1117,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-spaceship-house",
@@ -1135,7 +1135,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-vibrant-pond",
@@ -1153,7 +1153,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-unidentified-animal-pen",
@@ -1171,7 +1171,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-selkie-hole",
@@ -1189,7 +1189,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-plunge-masters-deep-sea-chalet",
@@ -1207,7 +1207,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-leonida-snow",
@@ -1225,7 +1225,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-gimme-all-your-oil",
@@ -1243,7 +1243,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-flam-gummies",
@@ -1261,7 +1261,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-grassrivers-visitor-center-statue",
@@ -1279,7 +1279,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-junkyard-t-rex",
@@ -1297,7 +1297,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-fatal-incursion-plaque",
@@ -1315,7 +1315,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-triangler-sculpture",
@@ -1333,7 +1333,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-chariot-to-valhalla",
@@ -1351,7 +1351,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-monument-of-leonida",
@@ -1369,7 +1369,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-mother-rushwood",
@@ -1387,7 +1387,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-large-lure",
@@ -1405,7 +1405,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-catalan-blvd-garden",
@@ -1423,7 +1423,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-colossus",
@@ -1441,7 +1441,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-blanco-memorial",
@@ -1459,7 +1459,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-buckskin-swamp-totem",
@@ -1477,7 +1477,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-pixel-fountain",
@@ -1495,7 +1495,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-thrillbilly-mascot",
@@ -1513,7 +1513,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-grand-turkey-of-capri",
@@ -1531,7 +1531,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-neptune-rises",
@@ -1549,7 +1549,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-vice-museum-of-art-sculpture",
@@ -1567,7 +1567,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-wonder-whale",
@@ -1585,7 +1585,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-princes-robot-bubblegum-statue",
@@ -1603,7 +1603,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-monument-of-leonidan-supremacy",
@@ -1621,7 +1621,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-mariana-billboard",
@@ -1639,7 +1639,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-vice-dale-billboard",
@@ -1657,7 +1657,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-leonard-county-billboard",
@@ -1675,7 +1675,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-lummox-county-billboard",
@@ -1693,7 +1693,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-tag-01-shore-dr",
@@ -1711,7 +1711,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-tag-02-seaview-blvd",
@@ -1729,7 +1729,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-tag-03-koko-blvd",
@@ -1747,7 +1747,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-tag-04-huevo-st-bay",
@@ -1765,7 +1765,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-tag-05-huevo-st-banana-hole",
@@ -1783,7 +1783,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-tag-06-grape-st",
@@ -1801,7 +1801,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-tag-07-portside-ln",
@@ -1819,7 +1819,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-tag-08-vespucci-view",
@@ -1837,7 +1837,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-tag-09-cabega-st",
@@ -1855,7 +1855,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-tag-10-d-st",
@@ -1873,7 +1873,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-tag-11-north-vice-beach",
@@ -1891,7 +1891,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-tag-12-oleander-blvd",
@@ -1909,7 +1909,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-tag-13-washington-beach",
@@ -1927,7 +1927,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-tag-14-helipad-tower",
@@ -1945,7 +1945,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   },
   {
     "id": "waink-tag-15-mariposa-ave",
@@ -1963,7 +1963,7 @@ const wainkEntries: LocationEntry[] = [
     "mapX": null,
     "mapY": null,
     "checkedAt": "2026-12-21",
-    "status": "confirmed"
+    "status": "community"
   }
 ];
 
