@@ -5,6 +5,7 @@ import { supabase } from "../lib/supabase";
 import { locations } from "../data/locations";
 import { unverifiedLeads } from "../data/unverified-leads";
 import LeonidaMapStudio from "./components/LeonidaMapStudio";
+import Explorations from "./components/Explorations";
 
 const categories = [
   ["collectibles", "Sammelobjekte", "🏆"],
@@ -32,11 +33,12 @@ const aliasCategories: Record<string, string[]> = Object.fromEntries(
 );
 
 type ProgressFilter = "all" | "open" | "done";
-type Tab = "karte" | "fundorte" | "fortschritt" | "konto" | "infos";
+type Tab = "karte" | "fundorte" | "erkundungen" | "fortschritt" | "erfolge" | "konto" | "infos";
 type AuthMode = "login" | "signup";
 
 export default function Home() {
   const [tab, setTab] = useState<Tab>("karte");
+  const [mapFocus, setMapFocus] = useState<{ id: string; name: string; x: number; y: number; radius?: number | null; precision?: "exact" | "area" } | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [user, setUser] = useState<string | null>(null);
