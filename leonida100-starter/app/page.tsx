@@ -217,7 +217,7 @@ export default function Home() {
           <div className="introBackdrop" />
           <div className="introVignette" />
           <div className="introLogoWrap">
-            <img src="/brand/leonida-logo.webp" alt="LEONIDA 100%" className="introLogo" />
+            <img src="/brand/leonida-logo.svg" alt="LEONIDA 100%" className="introLogo" />
             <p>DEIN GTA 6 COMPLETION TRACKER</p>
           </div>
           <div className="introLoading"><span /></div>
@@ -227,7 +227,7 @@ export default function Home() {
       <main className="shell">
         <header className="top topRefined">
           <div className="brandLockup">
-            <img src="/brand/leonida-logo.webp" alt="LEONIDA 100%" className="brandLogo" />
+            <img src="/brand/leonida-logo.svg" alt="LEONIDA 100%" className="brandLogo" />
             <div className="brandCopy">
               <h1>Dein GTA 6 Completion Tracker</h1>
               <p>Entdecke Leonida. Finde jeden Ort. Behalte deinen Fortschritt im Blick.</p>
@@ -381,9 +381,9 @@ export default function Home() {
             <div className="ps5Notice">
               <span className="ps5NoticeIcon">PS5</span>
               <div>
-                <b>PS5-Spielstand automatisch importieren</b>
-                <p>Ein direkter Import eines PS5-Spielstands ist derzeit nicht möglich. Die PS5 erlaubt bei PS5-Spielen keinen Export des Speicherstands auf USB. PlayStation-Plus-Cloud-Saves sind für die Konsolensynchronisierung gedacht und stehen einer Website nicht als auslesbare Datei zur Verfügung.</p>
-                <small>Wir können deinen Fortschritt daher vorerst über die LEONIDA-Checkliste erfassen. Eine spätere Screenshot-Erkennung wäre eine separate, manuelle Komfortfunktion.</small>
+                <b>PS5-Spielstand einlesen</b>
+                <p>Über den offiziellen Weg kannst du einen einzelnen PS5-Spielstand nicht auf einen USB-Stick kopieren. PlayStation Plus erlaubt das Wiederherunterladen auf Konsolen, stellt einer Website aber keine auslesbare Save-Datei bereit. Sony unterstützt den Transfer zwischen PS5-Konsolen, nicht den direkten Browserzugriff auf deinen Spielstand.</p>
+                <small>Es gibt inzwischen inoffizielle PC-Tools, die einen Spielstand über das lokale Netzwerk von einer PS5 auslesen und entschlüsseln können. Damit wäre ein späterer LEONIDA-Import grundsätzlich denkbar: Das PC-Tool müsste eine unterstützte Datei exportieren, die LEONIDA lokal im Browser auswertet. Eine direkte Verbindung der Website zur PS5 gibt es nicht – und wir bauen den Import erst, wenn Dateiformat, Sicherheit und Datenschutz sauber geprüft sind.</small>
               </div>
             </div>
           </section>
@@ -424,7 +424,7 @@ export default function Home() {
         <div className="authOverlay" onMouseDown={event => { if (event.target === event.currentTarget) setShowAuth(false); }}>
           <section className="authDialog" role="dialog" aria-modal="true" aria-labelledby="authTitle">
             <button className="authClose" type="button" onClick={() => setShowAuth(false)} aria-label="Anmeldefenster schließen">×</button>
-            <img src="/brand/leonida-logo.webp" alt="LEONIDA 100%" className="authLogo" />
+            <img src="/brand/leonida-logo.svg" alt="LEONIDA 100%" className="authLogo" />
             <span className="sectionKicker">DEIN PROFIL</span>
             <h2 id="authTitle">{authMode === "login" ? "Willkommen zurück." : "Werde Teil von LEONIDA."}</h2>
             <p>{authMode === "login" ? "Melde dich an und setze deinen Fortschritt fort." : "Erstelle dein Konto und nimm deinen Fortschritt auf all deine Geräte mit."}</p>
