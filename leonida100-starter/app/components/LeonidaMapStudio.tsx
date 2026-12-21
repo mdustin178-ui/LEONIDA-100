@@ -443,7 +443,7 @@ function SatellitePending() {
   );
 }
 
-export default function LeonidaMapStudio() {
+export default function LeonidaMapStudio({ focusTarget, onClearFocus }: { focusTarget: MapFocusTarget | null; onClearFocus: () => void }) {
   const [view, setView] = useState<MapView>("ingame");
   const [markers, setMarkers] = useState<MapMarker[]>([]);
   const [markersReady, setMarkersReady] = useState(false);
