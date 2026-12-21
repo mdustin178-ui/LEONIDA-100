@@ -323,3 +323,134 @@ body{background:radial-gradient(ellipse at 50% -18%,#46234f 0,transparent 42%),r
 @media(prefers-reduced-motion:reduce){
   .leonidaIntro,.introBackdrop,.introLogoWrap,.introLoading span{animation-duration:.01ms!important;animation-delay:0ms!important}
 }
+
+
+/* LEONIDA — GTA-style exploration catalogue */
+.explorationsPage{display:grid;gap:18px;padding:clamp(15px,2.4vw,25px);border:1px solid #49335f;border-radius:17px;background:linear-gradient(145deg,#191426,#10111c);box-shadow:0 16px 38px #0003}
+.explorationsHeading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.explorationsHeading h2{margin:6px 0 0;color:#fff;font:800 clamp(28px,3vw,38px)/1 Arial,sans-serif;letter-spacing:-.04em}
+.explorationsHeading p{margin:8px 0 0;color:var(--muted);font-size:11px;line-height:1.55}
+.explorationBackButton{flex:0 0 auto;padding:10px 14px;border:1px solid #60436e;border-radius:9px;background:#1a1528;color:#f6d8ef;font-size:10px;font-weight:800}
+.explorationCategoryGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.explorationCategoryCard{display:flex;flex-direction:column;min-width:0;padding:0;overflow:hidden;text-align:left;border:1px solid #40314f;border-radius:13px;background:#11121f;color:#fff;cursor:pointer;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.explorationCategoryCard:hover{transform:translateY(-3px);border-color:#d65ba9;box-shadow:0 12px 30px #0005,0 0 22px #ff46b51a}
+.explorationCategoryArtwork{position:relative;display:grid;place-items:center;min-height:145px;overflow:hidden;background:radial-gradient(circle at 50% 20%,#ff7acb55,transparent 37%),linear-gradient(145deg,#352044,#111323 72%)}
+.explorationCategoryArtwork:before,.explorationCategoryArtwork:after{content:"";position:absolute;pointer-events:none}
+.explorationCategoryArtwork:before{width:190px;height:190px;border:1px solid #ffffff24;border-radius:50%;box-shadow:0 0 0 18px #ffffff08,0 0 0 38px #ffffff05;transform:rotate(-25deg)}
+.explorationCategoryArtwork:after{inset:auto 0 0;height:44%;background:linear-gradient(180deg,transparent,#090914a8)}
+.explorationCategoryIcon{position:relative;z-index:1;font-size:clamp(46px,5vw,68px);filter:drop-shadow(0 10px 18px #03030a99);transform:translateY(-2px)}
+.explorationArtworkWord{position:absolute;z-index:2;bottom:10px;left:13px;color:#ffffffa8;font-size:8px;font-weight:900;letter-spacing:.23em}
+.explorationArtworkGlow{position:absolute;inset:0;background:linear-gradient(115deg,transparent 20%,#ffffff0d 48%,transparent 68%);transform:translateX(-100%);transition:transform .6s ease}
+.explorationCategoryCard:hover .explorationArtworkGlow{transform:translateX(100%)}
+.explorationTone-cars .explorationCategoryArtwork{background:radial-gradient(ellipse at 50% 85%,#ff547b66,transparent 45%),linear-gradient(145deg,#42213a,#111323 74%)}
+.explorationTone-weapons .explorationCategoryArtwork{background:radial-gradient(ellipse at 50% 85%,#f2a64e55,transparent 45%),linear-gradient(145deg,#403020,#111323 74%)}
+.explorationTone-waink .explorationCategoryArtwork{background:radial-gradient(ellipse at 50% 85%,#47d8e866,transparent 45%),linear-gradient(145deg,#173b4b,#111323 74%)}
+.explorationTone-animals .explorationCategoryArtwork{background:radial-gradient(ellipse at 50% 85%,#70c47b66,transparent 45%),linear-gradient(145deg,#21443d,#111323 74%)}
+.explorationTone-activities .explorationCategoryArtwork{background:radial-gradient(ellipse at 50% 85%,#ffcf5a66,transparent 45%),linear-gradient(145deg,#4a3420,#111323 74%)}
+.explorationTone-easter .explorationCategoryArtwork{background:radial-gradient(ellipse at 50% 85%,#9a70ff66,transparent 45%),linear-gradient(145deg,#34234c,#111323 74%)}
+.explorationTone-collection .explorationCategoryArtwork{background:radial-gradient(ellipse at 50% 85%,#54c8c966,transparent 45%),linear-gradient(145deg,#1d4548,#111323 74%)}
+.explorationTone-events .explorationCategoryArtwork{background:radial-gradient(ellipse at 50% 85%,#ff8b4d66,transparent 45%),linear-gradient(145deg,#4a2828,#111323 74%)}
+.explorationCategoryInfo{padding:13px 14px 14px}
+.explorationCategoryTitle{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.explorationCategoryTitle b{font:800 16px Arial,sans-serif;letter-spacing:-.02em}
+.explorationCategoryTitle span{color:#ff8ad3;font-size:17px}
+.explorationCategoryInfo>p{min-height:29px;margin:6px 0 11px;color:#aea3bf;font-size:10px;line-height:1.45}
+.explorationCategoryMeta{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#948ba5;font-size:9px}
+.explorationCategoryMeta strong{color:#f5d6ec;font-size:9px}
+.explorationMiniTrack{height:4px;margin-top:8px;overflow:hidden;border-radius:8px;background:#30253d}
+.explorationMiniTrack i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#ff42b5,#ffbd70)}
+.explorationListToolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 14px;border:1px solid #3b304c;border-radius:11px;background:#0d0e19}
+.explorationListCount b,.explorationListCount span{display:block}
+.explorationListCount b{color:#fff;font-size:12px}
+.explorationListCount span{margin-top:4px;color:#9e93ad;font-size:9px}
+.explorationFilters{display:flex;align-items:center;justify-content:flex-end;gap:9px;min-width:0}
+.explorationFilters input{width:min(230px,30vw);min-width:120px;padding:9px 11px;border:1px solid #453652;border-radius:8px;background:#080a13;color:#fff;font-size:10px;outline:none}
+.explorationFilters>div{display:flex;gap:4px}
+.explorationFilters button{padding:8px 10px;border:1px solid #3d334d;border-radius:7px;background:#151321;color:#b9aec9;font-size:9px}
+.explorationFilters button.active{border-color:#b54b9e;background:#432044;color:#fff}
+.explorationEntryList{display:grid;gap:11px}
+.explorationEntryCard{display:grid;grid-template-columns:168px minmax(0,1fr) 170px;align-items:stretch;gap:15px;min-width:0;padding:12px;border:1px solid #3d334e;border-radius:12px;background:linear-gradient(120deg,#171525,#0d101b)}
+.explorationEntryCard.isDone{border-color:#3a776a;background:linear-gradient(120deg,#172624,#0e121b)}
+.explorationItemVisual{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:142px;overflow:hidden;padding:10px;border:1px solid #ffffff16;border-radius:9px;background:radial-gradient(ellipse at 50% 18%,#ff76c744,transparent 48%),linear-gradient(145deg,#32213e,#111321 80%);text-align:center}
+.explorationItemVisual:after{content:"";position:absolute;inset:0;background:linear-gradient(145deg,transparent 20%,#ffffff0c 50%,transparent 80%);pointer-events:none}
+.explorationItemVisual img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover}
+.explorationItemVisual>span{font-size:42px;filter:drop-shadow(0 6px 12px #0009)}
+.explorationItemVisual>b{display:-webkit-box;max-width:100%;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;color:#fff;font-size:10px;line-height:1.3}
+.explorationItemVisual>small{color:#f5a6d9;font-size:7px;font-weight:900;letter-spacing:.18em}
+.explorationEntryDetails{min-width:0;align-self:center}
+.explorationEntryTopline{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.explorationEntryType{color:#ff8bd3;font-size:8px;font-weight:900;letter-spacing:.15em;text-transform:uppercase}
+.explorationStatus{color:#a59ab2;font-size:8px;font-weight:800;white-space:nowrap}
+.explorationStatus.done{color:#89efd0}
+.explorationEntryDetails h3{margin:8px 0 7px;color:#fff;font:800 16px/1.2 Arial,sans-serif;letter-spacing:-.02em}
+.explorationLocation{display:grid;gap:4px;margin:0;color:#c7bdd2;font-size:10px;line-height:1.5}
+.explorationLocation b{color:#f2d9ed}
+.explorationLocation span{color:#b4a9c1}
+.explorationHowTo{margin-top:9px;color:#b9aec9;font-size:9px}
+.explorationHowTo summary{color:#f5b5df;font-weight:800;cursor:pointer}
+.explorationHowTo p{margin:7px 0;color:#b9aec9;line-height:1.55}
+.explorationHowTo small{display:block;color:#867c92;line-height:1.5}
+.explorationMapButton{margin-top:10px;padding:8px 11px;border:1px solid #a34a91;border-radius:8px;background:linear-gradient(100deg,#462044,#23203d);color:#ffe0f4;font-size:9px;font-weight:900}
+.explorationMapButton:hover{border-color:#ff72c8;background:#59254d}
+.explorationMapPending{margin-top:10px;padding:8px 10px;border:1px dashed #51465d;border-radius:8px;color:#9a8fa7;font-size:9px;line-height:1.5}
+.explorationEntryAction{display:flex;align-items:center;justify-content:flex-end}
+.explorationFoundButton{width:100%;max-width:156px;padding:10px 11px;border:1px solid #5b456c;border-radius:8px;background:#21182c;color:#f4c9e6;font-size:9px;font-weight:900}
+.explorationFoundButton.active{border-color:#4a9d85;background:#17352f;color:#a6f1db}
+.explorationEmpty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:220px;padding:28px;border:1px dashed #574565;border-radius:13px;background:radial-gradient(ellipse at 50% 0%,#6e376b30,transparent 65%),#10111e;text-align:center}
+.explorationEmpty>span{font-size:42px}
+.explorationEmpty>b{margin-top:10px;color:#fff;font-size:13px}
+.explorationEmpty p{max-width:420px;margin:7px 0 0;color:#a99db7;font-size:10px;line-height:1.65}
+.explorationEmpty.compact{min-height:120px}
+.achievementGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.achievementCard{display:flex;align-items:center;gap:14px;padding:17px;border:1px solid #3c314e;border-radius:12px;background:linear-gradient(130deg,#171525,#0d101b)}
+.achievementCard.achieved{border-color:#5a9a82;background:linear-gradient(130deg,#172923,#0d151a)}
+.achievementIcon{display:grid;place-items:center;flex:0 0 52px;width:52px;height:52px;border:1px solid #5b4468;border-radius:13px;background:#28203b;font-size:25px}
+.achievementCard.achieved .achievementIcon{border-color:#4b9a7f;background:#1e493e}
+.achievementCopy{flex:1;min-width:0}
+.achievementState{color:#a697b4;font-size:8px;font-weight:900;letter-spacing:.18em}
+.achievementCard.achieved .achievementState{color:#8ce5c7}
+.achievementCopy h3{margin:5px 0;color:#fff;font-size:14px}
+.achievementCopy p{margin:0;color:#a99eb8;font-size:10px;line-height:1.5}
+.achievementProgress{height:4px;margin-top:10px;overflow:hidden;border-radius:8px;background:#33273e}
+.achievementProgress i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#ff46b7,#ffbf75)}
+@media(max-width:1100px){
+  .explorationCategoryGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .explorationEntryCard{grid-template-columns:140px minmax(0,1fr) 145px}
+}
+@media(max-width:760px){
+  .explorationsHeading{align-items:flex-start;flex-direction:column}
+  .explorationCategoryGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .explorationCategoryArtwork{min-height:112px}
+  .explorationCategoryInfo{padding:10px}
+  .explorationCategoryTitle b{font-size:13px}
+  .explorationCategoryInfo>p{min-height:0;font-size:9px}
+  .explorationCategoryMeta{align-items:flex-start;flex-direction:column;gap:4px}
+  .explorationListToolbar{align-items:stretch;flex-direction:column}
+  .explorationFilters{align-items:stretch;flex-direction:column}
+  .explorationFilters input{width:100%}
+  .explorationFilters>div{display:grid;grid-template-columns:repeat(3,1fr)}
+  .explorationEntryCard{grid-template-columns:104px minmax(0,1fr);gap:10px;padding:9px}
+  .explorationItemVisual{min-height:125px}
+  .explorationItemVisual>span{font-size:31px}
+  .explorationEntryDetails h3{font-size:13px}
+  .explorationEntryAction{grid-column:1/-1;justify-content:stretch}
+  .explorationFoundButton{max-width:none}
+  .achievementGrid{grid-template-columns:1fr}
+}
+@media(max-width:420px){
+  .explorationCategoryGrid{grid-template-columns:1fr 1fr}
+  .explorationCategoryArtwork{min-height:96px}
+  .explorationCategoryIcon{font-size:42px}
+  .explorationEntryCard{grid-template-columns:1fr}
+  .explorationItemVisual{min-height:118px}
+  .explorationEntryAction{grid-column:1}
+  .explorationEntryTopline{align-items:flex-start;flex-direction:column}
+}
+
+/* Focus mode: the selected target is the only visible map marker. */
+.mapFocusBanner{display:flex;align-items:center;gap:11px;flex-wrap:wrap;padding:10px 14px;border:1px solid #9a4a8f;border-radius:10px;background:linear-gradient(100deg,#321c3a,#141323);color:#fff}
+.mapFocusBanner span{color:#ff8bd3;font-size:8px;font-weight:900;letter-spacing:.18em}
+.mapFocusBanner b{font-size:11px}
+.mapFocusBanner small{color:#bcaecb;font-size:9px}
+.mapModeBarStudio .mapFocusResetButton{border-color:#cb5da6;background:linear-gradient(100deg,#542249,#292047);color:#fff;font-weight:900}
+.mapModeBarStudio .mapFocusResetButton:hover{border-color:#ff8bd3;background:#612956}
