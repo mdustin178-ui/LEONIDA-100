@@ -32,3 +32,11 @@
 .catalogFootnote,.emptyState{font-size:11px;color:var(--muted);line-height:1.6;margin:16px 0 0}
 .emptyState{padding:22px;text-align:center;border:1px dashed var(--line);border-radius:10px}
 @media(max-width:850px){.catalog{padding:14px}.catalogHeading{align-items:flex-start;flex-direction:column}.locationGrid{grid-template-columns:1fr}.cardActions{align-items:flex-start;flex-direction:column}.markButton{width:100%}}
+
+.unverifiedGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 16px}
+.unverifiedCard{display:flex;flex-direction:column;gap:7px;padding:13px;border:1px solid #765b35;background:#211c1a;border-radius:11px}
+.unverifiedBadge{font-size:9px;letter-spacing:.12em;font-weight:900;color:#ffc47a}
+.unverifiedCard b{font:700 18px 'Barlow Condensed';color:#f7f0e5}
+.unverifiedCard span,.unverifiedCard p{font-size:11px;color:#c9bba8;line-height:1.55;margin:0}
+.unverifiedCard a{font-size:10px;color:var(--cyan);font-weight:800}
+@media(max-width:850px){.unverifiedGrid{grid-template-columns:1fr}}
