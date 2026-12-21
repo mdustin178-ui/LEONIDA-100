@@ -72,3 +72,15 @@
   .mapFrameNew iframe{height:640px;min-height:600px}
   .mapFrameNew .future3d{min-height:600px}
 }
+
+/* Map embed fallback: provider requires a visible, normal credit link below the frame. */
+.mapFrameNew .mapProviderCredit{position:relative;inset:auto;margin:0;padding:9px 12px;background:#0d101b;border-top:1px solid var(--line);font-size:10px;line-height:1.55;color:var(--muted)}
+.mapFrameNew .mapProviderCredit a{color:var(--cyan);font-weight:800;text-decoration:underline;text-underline-offset:2px}
+.mapModeBar .mapExternalButton{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;padding:8px 13px;border:1px solid #6f578c;border-radius:9px;background:#241d35;color:#f6eaff;font-size:11px;font-weight:800;text-decoration:none}
+.mapModeBar .mapExternalButton:hover{border-color:var(--cyan);color:var(--cyan)}
+.mapFrameNew iframe{background:#121521}
+@media(max-width:850px){
+  .mapModeBar{gap:6px}
+  .mapModeBar button,.mapModeBar .mapExternalButton{flex:1 1 auto}
+  .mapFrameNew .mapProviderCredit{font-size:9px}
+}
