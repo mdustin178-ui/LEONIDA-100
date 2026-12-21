@@ -389,6 +389,15 @@ export default function Home() {
           </section>
         )}
 
+        {tab === "erkundungen" && (
+          <Explorations
+            locations={locations}
+            found={found}
+            onToggle={(id) => void toggle(id)}
+            onShowOnMap={showOnMap}
+          />
+        )}
+
         {tab === "fortschritt" && (
           <section className="content progressPage">
             <div className="sectionHeading">
@@ -409,6 +418,33 @@ export default function Home() {
               <div><small>Kataloggröße</small><strong>{locations.length}</strong></div>
             </div>
             <button onClick={() => setTab("fundorte")}>Fundorte anzeigen</button>
+          </section>
+        )}
+
+        {tab === "erfolge" && (
+          <section className="content achievementsPage">
+            <div className="sectionHeading">
+              <div><span className="sectionKicker">05 / DEINE MEILENSTEINE</span><h2>Erfolge</h2></div>
+              <p>Eigene LEONIDA-Erfolge – keine offiziellen PlayStation- oder GTA-Trophäen.</p>
+            </div>
+            <div className="achievementGrid">
+              {[
+                { id: "first-25", icon: "🏁", title: "25 Entdeckungen", description: "Markiere 25 Einträge als gefunden.", done: foundCount >= 25, value: Math.min(foundCount, 25), target: 25 },
+                { id: "category-complete", icon: "🏆", title: "Kategorie abgeschlossen", description: "Schließe eine Kategorie vollständig ab.", done: categories.some(([categoryId]) => { const items = locations.filter(item => item.category === categoryId); return items.length > 0 && items.every(item => found[item.id]); }), value: categories.filter(([categoryId]) => { const items = locations.filter(item => item.category === categoryId); return items.length > 0 && items.every(item => found[item.id]); }).length, target: 1 },
+                { id: "halfway", icon: "🌴", title: "Halbzeit", description: "Erreiche 50 Prozent Katalogfortschritt.", done: completion >= 50, value: Math.min(completion, 50), target: 50 },
+                { id: "one-hundred", icon: "💯", title: "LEONIDA 100%", description: "Schließe den gesamten aktuellen Katalog ab.", done: completion === 100, value: completion, target: 100 }
+              ].map(achievement => (
+                <article className={achievement.done ? "achievementCard achieved" : "achievementCard"} key={achievement.id}>
+                  <div className="achievementIcon">{achievement.icon}</div>
+                  <div className="achievementCopy">
+                    <span className="achievementState">{achievement.done ? "ERREICHT" : "NOCH OFFEN"}</span>
+                    <h3>{achievement.title}</h3>
+                    <p>{achievement.description}</p>
+                    <div className="achievementProgress"><i style={{ width: Math.min(100, achievement.value / achievement.target * 100) + "%" }} /></div>
+                  </div>
+                </article>
+              ))}
+            </div>
           </section>
         )}
 
