@@ -18,7 +18,7 @@ Die Kartenansicht wird vollständig innerhalb von LEONIDA gerendert. Es werden k
 - Ingame-Kacheln: Open GTA 6 Map, GitHub-Repository https://github.com/fbritoferreira/gta6. Vorgesehene Namensnennung: **“Map data from Open GTA 6 Map (fbritoferreira), CC BY 4.0”**.
 - Satellitenkacheln und GTADB-Terrain-Kacheln: GTADB. Vorgesehene Namensnennung: **“GTA VI Map Tiles (CC BY 4.0) — https://map.gtadb.org”**.
 - 3D-Terrainrenderer: GTADB.ORG / GTAMapLib-VC, MIT-Lizenz; die vollständige Lizenz liegt unter `public/vendor/gtadb/LICENSE`.
-- Die 3D-Karte bezieht Höheninformationen aus dem GTADB-Elevation-Datensatz. Der Build versucht, die Datei als `public/map-data/elevation.bin` vorzubereiten; bei fehlender Datei gibt es eine same-origin API-Fallbackroute.
+- Die 3D-Karte bezieht Höheninformationen aus dem GTADB-Elevation-Datensatz. Beim Öffnen der 3D-Ansicht wird zuerst eine lokale Datei, danach die LEONIDA-API-Route und zuletzt der browserseitig erlaubte GTADB-Datenendpunkt versucht. Ohne zugängliche Höhendaten zeigt LEONIDA eine sichtbare Fehlermeldung statt eine falsche 3D-Ansicht vorzutäuschen.
 - Kartendaten und Spielmarken sind Community-Inhalte, keine offiziellen Rockstar-Daten.
 
 ### Same-origin-Auslieferung
@@ -43,8 +43,6 @@ Die Browseroberfläche fragt LEONIDA-eigene Routen unter `/api/map/...` an. Die 
 5. Supabase Project URL und Publishable Key in `.env.local` eintragen.
 6. `npm run dev`
 7. Browser öffnen: http://localhost:3000
-
-Die `predev`- und `prebuild`-Skripte versuchen, die 3D-Höhendaten lokal vorzubereiten.
 
 ## Online-Veröffentlichung
 
