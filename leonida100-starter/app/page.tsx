@@ -39,7 +39,7 @@ type AuthMode = "login" | "signup";
 export default function Home() {
   const [tab, setTab] = useState<Tab>("karte");
   const [mapFocus, setMapFocus] = useState<{ id: string; name: string; x: number; y: number; radius?: number | null; precision?: "exact" | "area" } | null>(null);
-  const [approvedCommunity, setApprovedCommunity] = useState<{ id: string }[]>([]);
+  const [approvedCommunity, setApprovedCommunity] = useState<{ id: string; category: string }[]>([]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [user, setUser] = useState<string | null>(null);
@@ -64,11 +64,11 @@ export default function Home() {
     let active = true;
     void client
       .from("community_location_submissions")
-      .select("id")
+      .select("id,category")
       .eq("status", "verified")
       .then(({ data, error }) => {
         if (!active || error || !data) return;
-        setApprovedCommunity(data.map(row => ({ id: row.id })));
+        setApprovedCommunity(data.map(row => ({ id: row.id, category: row.category })));
       });
     const channel = client
       .channel("leonida-approved-community-progress")
@@ -77,13 +77,13 @@ export default function Home() {
         schema: "public",
         table: "community_location_submissions"
       }, (payload) => {
-        const row = (payload.new ?? payload.old) as { id?: string; status?: string };
+        const row = (payload.new ?? payload.old) as { id?: string; category?: string; status?: string };
         if (!row.id) return;
         setApprovedCommunity(current => {
           if (payload.eventType === "DELETE" || row.status !== "verified") {
             return current.filter(item => item.id !== row.id);
           }
-          return current.some(item => item.id === row.id) ? current : [...current, { id: row.id }];
+          return current.some(item => item.id === row.id) ? current : [...current, { id: row.id, category: row.category ?? "" }];
         });
       })
       .subscribe();
@@ -287,8 +287,11 @@ export default function Home() {
     return matchesCategory && matchesSearch && matchesProgress;
   }), [selected, search, progressFilter, found]);
 
-  const totalEntryCount = locations.length + approvedCommunity.length;
-  const foundCount = locations.filter(item => found[item.id]).length + approvedCommunity.filter(item => found[item.id]).length;
+  const wainkFound = locations.filter(item => item.category === "waink-scans" && found[item.id]).length + approvedCommunity.filter(item => item.category === "waink-scans" && found[item.id]).length;
+  const requiredWainkProgress = Math.min(wainkFound, 100);
+  const otherFound = locations.filter(item => item.category !== "waink-scans" && found[item.id]).length + approvedCommunity.filter(item => item.category !== "waink-scans" && found[item.id]).length;
+  const totalEntryCount = locations.filter(item => item.category !== "waink-scans").length + 100 + approvedCommunity.filter(item => item.category !== "waink-scans").length;
+  const foundCount = otherFound + requiredWainkProgress;
   const completion = totalEntryCount ? Math.round(foundCount / totalEntryCount * 100) : 0;
 
   return (
@@ -326,7 +329,7 @@ export default function Home() {
         <section className="heroStats heroStatsRefined" aria-label="Dein Überblick">
           <div>
             <small>Gefundene Orte</small>
-            <strong>{foundCount} / {locations.length}</strong>
+            <strong>{foundCount} / {totalEntryCount}</strong>
             <span>dein persönlicher Katalog</span>
           </div>
           <div>
@@ -337,7 +340,7 @@ export default function Home() {
           <div className="completionStat">
             <small>100% Fortschritt</small>
             <strong>{completion}%</strong>
-            <span>abgeschlossene bestätigte Fundorte im Katalog</span>
+            <span>abgeschlossene bestätigte Einträge im Katalog</span>
           </div>
         </section>
 
