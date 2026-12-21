@@ -358,6 +358,9 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap, 
                           {found[entry.id] ? "✓ Gefunden" : "Noch offen"}
                         </span>
                       </div>
+                      {entry.status === "community" && (entry as LocationEntry & { communityStatus?: string }).communityStatus !== "pending" && (
+                        <span className="communityPendingTag">COMMUNITY-GUIDE · NOCH NICHT INGAME GEPRÜFT</span>
+                      )}
                       <h3>{entry.title}</h3>
                       <p className="explorationLocation"><b>📍 {entry.region}</b><span>{entry.locationDetail}</span></p>
                       <details className="explorationHowTo">
