@@ -20,7 +20,12 @@ async function main() {
   }
   await mkdir(dirname(target), { recursive: true });
   const response = await fetch("https://api.gtadb.org/data/6/elevation.bin", {
-    headers: { "User-Agent": "LEONIDA-100/1.0 build asset preparation" }
+    headers: {
+      "User-Agent": "Mozilla/5.0 (compatible; LEONIDA-100/1.0)",
+      "Accept": "application/octet-stream,*/*",
+      "Origin": "https://map.gtadb.org",
+      "Referer": "https://map.gtadb.org/"
+    }
   });
   if (!response.ok) {
     throw new Error(`Could not download GTADB terrain data: HTTP ${response.status}`);
