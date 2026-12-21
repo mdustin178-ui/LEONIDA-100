@@ -135,8 +135,8 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap }
             <div className="explorationEntryList">
               {visibleEntries.map(entry => {
                 const exactMapPoint = Number.isFinite(entry.mapX) && Number.isFinite(entry.mapY);
-                const imagePath = (entry as LocationEntry & { imagePath?: string | null }).imagePath;
-                const mapRadius = (entry as LocationEntry & { mapRadius?: number | null }).mapRadius;
+                const imagePath = entry.imagePath;
+                const mapRadius = entry.mapRadius;
                 return (
                   <article className={found[entry.id] ? "explorationEntryCard isDone" : "explorationEntryCard"} key={entry.id}>
                     <div className="explorationItemVisual">
