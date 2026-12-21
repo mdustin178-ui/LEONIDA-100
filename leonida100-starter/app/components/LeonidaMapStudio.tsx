@@ -256,17 +256,35 @@ function MapCanvas({
       const minY = Math.max(y0, Math.floor((0 - offsetY) / drawSize));
       const maxY = Math.min(y1, Math.ceil((height - offsetY) / drawSize) - 1);
 
+      let loadedVisibleTiles = 0;
+      let failedVisibleTiles = 0;
       for (let y = minY; y <= maxY; y++) {
         for (let x = minX; x <= maxX; x++) {
           const dx = offsetX + x * drawSize;
           const dy = offsetY + y * drawSize;
           const tile = getTile(z, x, y);
           if (tile.status === "loaded") {
+            loadedVisibleTiles++;
             context!.drawImage(tile.image, dx, dy, drawSize, drawSize);
           } else {
+            if (tile.status === "failed") failedVisibleTiles++;
             drawFallback(z, x, y, dx, dy, drawSize);
           }
         }
+      }
+
+      if (loadedVisibleTiles === 0) {
+        const label = failedVisibleTiles > 0
+          ? "Kartendaten vorübergehend nicht erreichbar"
+          : "Leonida-Karte wird geladen …";
+        context!.save();
+        context!.fillStyle = "rgba(6, 11, 19, 0.78)";
+        context!.fillRect(width / 2 - 180, height / 2 - 23, 360, 46);
+        context!.fillStyle = failedVisibleTiles > 0 ? "#ffc2c2" : "#c5f8ee";
+        context!.font = "700 12px Inter, Arial, sans-serif";
+        context!.textAlign = "center";
+        context!.fillText(label, width / 2, height / 2 + 4);
+        context!.restore();
       }
 
       drawMarkers();
