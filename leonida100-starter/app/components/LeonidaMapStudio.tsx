@@ -53,17 +53,6 @@ const INGAME_RANGES: Record<number, [number, number, number, number]> = {
   5: [20, 20, 103, 99]
 };
 
-const SATELLITE_RANGES: Record<number, [number, number, number, number]> = {
-  0: [0, 0, 2, 3],
-  1: [1, 1, 4, 6],
-  2: [2, 2, 9, 12],
-  3: [5, 5, 19, 24],
-  4: [11, 11, 39, 49],
-  5: [22, 22, 79, 99],
-  6: [44, 44, 159, 199],
-  7: [88, 88, 319, 399]
-};
-
 let gtadbScriptPromise: Promise<void> | null = null;
 
 function loadGtadbRenderer(): Promise<void> {
@@ -114,7 +103,7 @@ function MapCanvas({
   placingMarker,
   onPlaceMarker
 }: {
-  view: "ingame" | "satellite";
+  view: "ingame";
   markers: MapMarker[];
   placingMarker: boolean;
   onPlaceMarker: (point: MapPoint) => void;
@@ -134,8 +123,8 @@ function MapCanvas({
     if (!canvas || !context) return;
     const mapCanvas: HTMLCanvasElement = canvas;
 
-    const ranges = view === "ingame" ? INGAME_RANGES : SATELLITE_RANGES;
-    const maxNativeZoom = view === "ingame" ? 5 : 7;
+    const ranges = INGAME_RANGES;
+    const maxNativeZoom = 5;
     const tileCache = new Map<string, TileRecord>();
     let width = 1;
     let height = 1;
@@ -151,9 +140,7 @@ function MapCanvas({
     const map = { centerX: 0, centerY: 0, zoom: view === "ingame" ? 0.55 : 0.65 };
 
     const tileUrl = (z: number, x: number, y: number) =>
-      view === "ingame"
-        ? `/api/map/ingame/day/${z}/${z},${y},${x}.webp`
-        : `/api/map/tiles/6/satellite,1/${z}/${z},${y},${x}.jpg`;
+      `/api/map/ingame/day/${z}/${z},${y},${x}.webp`;
 
     const getTile = (z: number, x: number, y: number): TileRecord => {
       const key = `${z}/${x}/${y}`;
@@ -239,7 +226,7 @@ function MapCanvas({
       }
       context!.setTransform(dpr, 0, 0, dpr, 0, 0);
       context!.clearRect(0, 0, width, height);
-      context!.fillStyle = view === "satellite" ? "#0a1921" : "#101924";
+      context!.fillStyle = "#101924";
       context!.fillRect(0, 0, width, height);
 
       const z = Math.max(0, Math.min(maxNativeZoom, Math.floor(map.zoom)));
@@ -398,7 +385,7 @@ function MapCanvas({
     canvas.style.cursor = placingMarker ? "crosshair" : "grab";
   }, [placingMarker]);
 
-  return <canvas ref={canvasRef} className="leonidaMapCanvas" aria-label={view === "ingame" ? "GTA VI Ingame-Karte" : "GTA VI Satellitenkarte"} />;
+  return <canvas ref={canvasRef} className="leonidaMapCanvas" aria-label="GTA VI Ingame-Karte" />;
 }
 
 function Map3DView({
@@ -567,6 +554,21 @@ function Map3DView({
   return <div ref={mountRef} className={`leonida3dMount ${placingMarker ? "placing" : ""}`} />;
 }
 
+function SatellitePending() {
+  return (
+    <div className="satellitePending">
+      <div className="satellitePendingKicker">SATELLIT 2D</div>
+      <h3>Satellitenansicht in Vorbereitung</h3>
+      <p>
+        Die hochauflösende Leonida-Satellitenkarte, die derzeit in der Community kursiert,
+        hat keine eindeutig dokumentierte Freigabe zum Weiterhosten in LEONIDA.
+        Wir zeigen deshalb keine fremden Webseiten und spiegeln keine ungeklärten Bilddaten.
+      </p>
+      <span>Die Ansicht wird hier in LEONIDA ergänzt, sobald eine sauber nutzbare Bildquelle vorliegt.</span>
+    </div>
+  );
+}
+
 export default function LeonidaMapStudio() {
   const [view, setView] = useState<MapView>("ingame");
   const [markers, setMarkers] = useState<MapMarker[]>([]);
@@ -652,6 +654,8 @@ export default function LeonidaMapStudio() {
           <button
             className={placingMarker ? "placeMarkerButton active" : "placeMarkerButton"}
             onClick={placingMarker ? cancelMarkerPlacement : startMarkerPlacement}
+            disabled={view === "satellite"}
+            title={view === "satellite" ? "Marker setzen ist in dieser Ansicht noch nicht verfügbar." : "Eigenen Marker auf der Karte platzieren"}
           >
             {placingMarker ? "Platzieren abbrechen" : "＋ Marker setzen"}
           </button>
@@ -675,15 +679,16 @@ export default function LeonidaMapStudio() {
       </div>
 
       <div className="mapStudioViewport">
-        {view !== "3d" && (
+        {view === "ingame" && (
           <MapCanvas
-            key={view}
-            view={view}
+            key="ingame"
+            view="ingame"
             markers={showMarkers ? markers : []}
             placingMarker={placingMarker}
             onPlaceMarker={onPlaceMarker}
           />
         )}
+        {view === "satellite" && <SatellitePending />}
         <div className={view === "3d" ? "map3dLayer active" : "map3dLayer"}>
           <Map3DView
             active={view === "3d"}
@@ -723,8 +728,9 @@ export default function LeonidaMapStudio() {
           <b>Kartendaten & Lizenzen</b>
           <span><a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noreferrer">Map data from Open GTA 6 Map (fbritoferreira), CC BY 4.0</a></span>
           <span><a href="https://map.gtadb.org/" target="_blank" rel="noreferrer">GTA VI Map Tiles (CC BY 4.0) — GTADB</a></span>
+          <span>Satellit 2D: Freigabe für eine eigene Bildkachel-Auslieferung wird noch geklärt.</span>
           <span><a href="https://github.com/rolux/gtamaplib-vc" target="_blank" rel="noreferrer">GTADB 3D-Terrain-Renderer — MIT-Lizenz</a></span>
-          <span>Die Kartenoberfläche bleibt in LEONIDA. Kacheln werden über unsere eigenen /api/map-Routen geladen; keine fremden Karten-Webseiten, iFrames oder Weiterleitungen.</span>
+          <span>Die Kartenoberfläche bleibt in LEONIDA. Ingame-Kacheln und 3D-Terrain werden über unsere eigenen /api/map-Routen geladen; keine fremden Karten-Webseiten, iFrames oder Weiterleitungen.</span>
         </div>
         {markers.length > 0 && (
           <div className="customMarkerList">

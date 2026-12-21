@@ -7,7 +7,7 @@ Deutschsprachiges, responsives Fanprojekt für Vice City und Leonida. Die Websit
 Die Kartenansicht wird vollständig innerhalb von LEONIDA gerendert. Es werden keine externen Karten-Webseiten in iFrames geöffnet und die Karten-Modi leiten nicht auf andere Websites weiter.
 
 - **Ingame 2D:** Open GTA 6 Map Raster-Kacheln mit eigenem Canvas-Renderer, Zoom und Verschieben.
-- **Satellit 2D:** GTADB-Satelliten-Kacheln, ebenfalls im eigenen Canvas-Renderer. Die Browseroberfläche fragt die Kacheln über eine LEONIDA-eigene Route an.
+- **Satellit 2D:** Die Option bleibt direkt in LEONIDA sichtbar, ist aber noch in Vorbereitung. Für die hochauflösende Satellitenbild-Pyramide liegt derzeit keine eindeutig dokumentierte Freigabe zur Weiterveröffentlichung in einer eigenen Website vor. Daher werden keine ungeklärten Bilder gespiegelt.
 - **3D Terrain:** WebGL-2-Terrainrenderer von GTADB mit echter Höhenkarte, frei beweglicher Kamera sowie Zoom und Drehen. Das ist eine 3D-Geländeansicht, keine vollständig modellierte 3D-Stadt mit sämtlichen Gebäuden.
 - **Eigene Marker:** Über „Marker setzen“ kann ein Punkt auf der aktuellen Ansicht platziert und benannt werden. Die Koordinaten werden in den drei Ansichten wiederverwendet.
 - **Marker-Speicherung:** Eigene Marker werden im Browser unter `localStorage` gespeichert. Sie bleiben nach einem Reload auf demselben Browser/Gerät erhalten. Gerätesynchronisierung über Supabase ist für diese Marker noch nicht eingerichtet.
@@ -16,14 +16,14 @@ Die Kartenansicht wird vollständig innerhalb von LEONIDA gerendert. Es werden k
 ### Kartenquellen und Lizenzhinweise
 
 - Ingame-Kacheln: Open GTA 6 Map, GitHub-Repository https://github.com/fbritoferreira/gta6. Vorgesehene Namensnennung: **“Map data from Open GTA 6 Map (fbritoferreira), CC BY 4.0”**.
-- Satellitenkacheln und GTADB-Terrain-Kacheln: GTADB. Vorgesehene Namensnennung: **“GTA VI Map Tiles (CC BY 4.0) — https://map.gtadb.org”**.
+- GTADB-Yanis-V18-Terrain-Kacheln für die 3D-Ansicht: GTADB, CC BY 4.0. Vorgesehene Namensnennung: **“GTA VI Map Tiles (CC BY 4.0) — https://map.gtadb.org”**. Die Satelliten-Bildquelle ist noch nicht freigegeben.
 - 3D-Terrainrenderer: GTADB.ORG / GTAMapLib-VC, MIT-Lizenz; die vollständige Lizenz liegt unter `public/vendor/gtadb/LICENSE`.
 - Die 3D-Karte bezieht Höheninformationen aus dem GTADB-Elevation-Datensatz. Beim Öffnen der 3D-Ansicht wird zuerst eine lokale Datei, danach die LEONIDA-API-Route und zuletzt der browserseitig erlaubte GTADB-Datenendpunkt versucht. Ohne zugängliche Höhendaten zeigt LEONIDA eine sichtbare Fehlermeldung statt eine falsche 3D-Ansicht vorzutäuschen.
 - Kartendaten und Spielmarken sind Community-Inhalte, keine offiziellen Rockstar-Daten.
 
 ### Same-origin-Auslieferung
 
-Die Browseroberfläche fragt LEONIDA-eigene Routen unter `/api/map/...` an. Die Ingame-Kacheln und die 3D-Terrain-Kacheln werden aus den öffentlichen GitHub-Repositories der Datenanbieter bezogen. Die Satellitenkacheln werden durch eine LEONIDA-Serverroute vermittelt und mit Cache-Headern versehen. Dadurch bleibt die Kartenbedienung auf der LEONIDA-Domain; es wird kein Fremd-Website-Frame eingebettet. Die Rasterdaten selbst stammen weiterhin von den genannten Community-Quellen und sind nicht vollständig in unser Git-Repository kopiert.
+Die Browseroberfläche fragt LEONIDA-eigene Routen unter `/api/map/...` an. Die Ingame-Kacheln und die 3D-Terrain-Kacheln werden aus öffentlichen, fest gepinnten GitHub-Repositories der Datenanbieter bezogen. Es werden derzeit keine Satellitenbild-Kacheln über eine Live-Drittanbieter-API vermittelt. Dadurch bleibt die Kartenbedienung auf der LEONIDA-Domain; es wird kein Fremd-Website-Frame eingebettet. Die Rasterdaten selbst stammen weiterhin von den genannten Community-Quellen und sind nicht vollständig in unser Git-Repository kopiert.
 
 ## Fundort-Katalog und Fortschritt
 
