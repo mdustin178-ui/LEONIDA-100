@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap');
 :root{--bg:#090b12;--panel:#141724;--line:#30344a;--text:#f7f5fa;--muted:#a9a7ba;--pink:#ff4fa3;--cyan:#54e4e6;--orange:#ff9c65;--purple:#8e6dff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -10%,#42254c 0,transparent 35%),radial-gradient(ellipse at 0% 50%,#102d40 0,transparent 35%),var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}.shell{max-width:1500px;margin:auto;padding:24px}.top{display:flex;justify-content:space-between;align-items:center;gap:20px;border-bottom:1px solid var(--line);padding:10px 0 24px}.eyebrow{font-size:10px;letter-spacing:.22em;color:var(--cyan);font-weight:800}.top h1{font:900 clamp(42px,6vw,74px)/.95 'Barlow Condensed',sans-serif;letter-spacing:-.03em;margin:8px 0}.top h1 em{font-style:normal;color:var(--pink);text-shadow:0 0 24px #ff4fa355}.top p,.hint{color:var(--muted);font-size:13px}.account{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:12px}.liveDot{width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}button{cursor:pointer;border:1px solid var(--line);background:#222438;color:var(--text);padding:10px 14px;border-radius:9px;font-weight:700}button:hover{border-color:var(--pink)}.heroStats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.heroStats>div,.content,.side{background:linear-gradient(145deg,#191b2a,#11131d);border:1px solid var(--line);border-radius:14px;padding:16px}.heroStats small,.heroStats span{display:block;color:var(--muted);font-size:11px}.heroStats strong{display:block;font:800 30px 'Barlow Condensed';color:var(--cyan);margin:5px 0}.tabs{display:flex;gap:8px;overflow:auto;margin:18px 0}.tabs button{white-space:nowrap}.tabs .selected,.switch .on{background:var(--pink);border-color:var(--pink);color:#160b14}.mapLayout{display:grid;grid-template-columns:270px 1fr;gap:14px;min-height:690px}.side h2,.content h2{font:800 27px 'Barlow Condensed';margin:0 0 4px}.side input,.auth input{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;background:#0b0d16;color:white;margin:10px 0}.categoryList{display:grid;gap:6px;margin:12px 0}.cat{display:flex;gap:9px;align-items:center;text-align:left;background:#10131f;border-color:#292d41;font-size:12px}.cat.active{border-color:var(--cyan);background:#123036}.mapFrame{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:#0b0d16;min-height:690px}.mapToolbar{position:absolute;z-index:2;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none}.mapToolbar>div{background:#10131ddd;border:1px solid #44445b;border-radius:9px;padding:9px 11px;pointer-events:auto}.mapToolbar b,.mapToolbar span{display:block;font-size:10px}.mapToolbar span{color:var(--muted);margin-top:3px}.switch{display:flex;gap:4px}.switch button{padding:7px 12px}.mapFrame iframe{border:0;width:100%;height:690px;background:#10131b}.mapCredit{position:absolute;bottom:8px;left:8px;background:#10131ddd;color:#ddd;padding:5px 8px;border-radius:5px;font-size:9px}.future3d{height:690px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:35px;background:linear-gradient(145deg,#291a3d,#122a39 55%,#5b2946)}.future3d h2{font:800 38px 'Barlow Condensed'}.future3d p{max-width:580px;color:#ded9e9;line-height:1.7}.sunset{font-size:11px;letter-spacing:.25em;color:var(--cyan)}.content{max-width:850px;min-height:330px}.content p,.content li{color:#d0cede;line-height:1.7}.content a{color:var(--cyan)}.progressBox{background:#0d101b;border:1px solid var(--line);padding:16px;border-radius:12px}.progressTrack{height:9px;background:#303249;border-radius:20px;margin:12px 0;overflow:hidden}.progressTrack i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--cyan))}.progressBox small,.status{color:var(--muted)}.auth label{display:block;color:var(--muted);font-size:12px;margin:12px 0}.authActions{display:flex;gap:8px;flex-wrap:wrap}.secondary{background:transparent}.warning{padding:12px;border:1px solid #765b35;background:#2c231b;border-radius:10px;color:#f0d6aa!important;font-size:12px}footer{text-align:center;color:#77798c;font-size:10px;line-height:1.8;margin:30px 0 10px}
 @media(max-width:850px){.shell{padding:14px}.top{align-items:flex-start;flex-direction:column}.heroStats{gap:7px}.heroStats>div{padding:11px}.heroStats strong{font-size:25px}.heroStats small,.heroStats span{font-size:9px}.mapLayout{grid-template-columns:1fr}.side{order:2}.mapFrame{order:1;min-height:560px}.mapFrame iframe,.future3d{height:560px}.mapToolbar{align-items:flex-start}.account{width:100%;justify-content:space-between}}
@@ -186,3 +185,141 @@
 .mapModeBarStudio button:nth-last-child(3){border-color:#645075;color:#f1c0df}
 .mapModeBarStudio button:nth-last-child(2):hover,
 .mapModeBarStudio button:nth-last-child(3):hover{background:#30223b;border-color:#ff68b7;color:#fff}
+
+
+/* LEONIDA 100% — refined layout and Vice City intro */
+:root{--bg:#070711;--panel:#131326;--line:#393052;--text:#fbf7ff;--muted:#b9aec9;--pink:#ff3fb8;--cyan:#62e8f4;--orange:#ffb35f;--purple:#9857ff}
+body{background:radial-gradient(ellipse at 50% -18%,#46234f 0,transparent 42%),radial-gradient(ellipse at 100% 50%,#1f1840 0,transparent 42%),#070711;font-family:Inter,Arial,system-ui,sans-serif}
+.shell{max-width:1480px;padding:24px clamp(14px,3vw,34px) 36px}
+.topRefined{align-items:center;padding:8px 0 18px;border-bottom:1px solid #ffffff1a}
+.brandLockup{display:flex;align-items:center;gap:17px;min-width:0}
+.brandLogo{display:block;width:clamp(110px,13vw,178px);height:auto;object-fit:contain;filter:drop-shadow(0 6px 16px #f32d9b40)}
+.brandCopy h1{font:800 clamp(20px,2.4vw,31px)/1.08 Arial,sans-serif;letter-spacing:-.03em;margin:0;color:#fff}
+.brandCopy p{font-size:12px;color:#b9aec9;margin:6px 0 0;line-height:1.55}
+.accountRefined{gap:10px;padding:7px 8px 7px 12px;border:1px solid #ffffff1a;border-radius:13px;background:#100e1bb8}
+.accountRefined>span:nth-child(2){max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.accountRefined .liveDot{background:#ff56bf;box-shadow:0 0 10px #ff56bf}
+.accountButton{padding:9px 16px;border:1px solid #b54b9e;background:linear-gradient(120deg,#54244f,#2c244b);border-radius:9px;font-size:11px;color:#fff}
+.heroStatsRefined{gap:12px;margin:18px 0 16px}
+.heroStatsRefined>div{position:relative;min-width:0;padding:16px 18px;border:1px solid #49335f;background:linear-gradient(135deg,#21142ddf,#101321f2);box-shadow:0 10px 24px #0002}
+.heroStatsRefined small{font-size:10px;letter-spacing:.11em;text-transform:uppercase;color:#b7a5cb}
+.heroStatsRefined strong{font:800 clamp(24px,3vw,34px)/1.05 Arial,sans-serif;letter-spacing:-.04em;color:#fff;margin:9px 0 6px}
+.heroStatsRefined span{font-size:10px;line-height:1.5}
+.heroStatsRefined .completionStat{border-color:#8c3d88;background:linear-gradient(125deg,#2c1436,#141429 80%)}
+.heroStatsRefined .completionStat strong{background:linear-gradient(90deg,#ffdc82,#ff48bb);background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:0 4px 20px #ff4cad36}
+.tabsRefined{display:flex;gap:7px;margin:18px 0 22px;padding:7px;border:1px solid #ffffff16;border-radius:13px;background:#0d0c18c7}
+.tabsRefined button{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;padding:11px 15px;border-color:transparent;background:transparent;color:#c9bdd8;font-size:11px;border-radius:9px}
+.tabsRefined button.selected{border-color:#a74294;background:linear-gradient(110deg,#5b2354,#2c224d);color:#fff;box-shadow:0 4px 16px #ff2fba22}
+.navIndex{font-size:9px;color:#ff84d2;font-weight:900;opacity:.85}
+.pageSection{display:grid;gap:12px}
+.sectionHeading{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin:0 0 14px}
+.sectionHeading h2{font:800 clamp(27px,3vw,36px)/1 Arial,sans-serif;letter-spacing:-.035em;margin:6px 0 0;color:#fff}
+.sectionHeading>p{max-width:460px;margin:0;color:var(--muted);font-size:11px;line-height:1.65;text-align:right}
+.sectionKicker{font-size:9px;letter-spacing:.22em;color:#ff83d2;font-weight:900}
+.catalogRefined{margin-top:0;padding:clamp(15px,2.3vw,24px);border-color:#49335f;background:linear-gradient(145deg,#191426,#10111c)}
+.catalogRefined .catalogHeading h2{font:800 clamp(27px,3vw,36px) Arial,sans-serif;letter-spacing:-.035em}
+.catalogControls{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(200px,.8fr);gap:10px;margin:0 0 16px}
+.catalogControls input,.catalogControls select{width:100%;min-width:0;padding:12px 14px;border:1px solid #453652;border-radius:9px;background:#0a0b15;color:#f8f3ff;font-size:12px;outline:none}
+.catalogControls input:focus,.catalogControls select:focus{border-color:#f04cb9;box-shadow:0 0 0 3px #f04cb920}
+.catalogControls input::placeholder{color:#8f839e}
+.locationGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.locationCard{border-color:#39304b;background:linear-gradient(145deg,#161424,#0c0e18)}
+.locationCard h3{font:700 19px Arial,sans-serif;letter-spacing:-.02em}
+.locationCard .sourceMeta{overflow-wrap:anywhere}
+.content{max-width:none;padding:clamp(16px,2.5vw,26px);border-color:#49335f;background:linear-gradient(145deg,#191426,#10111c)}
+.progressPage,.accountPage,.infoPage{min-height:320px}
+.progressHero{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px 20px;margin:16px 0;padding:22px;border:1px solid #653b73;border-radius:15px;background:radial-gradient(ellipse at 90% 30%,#63204f44,transparent 45%),linear-gradient(120deg,#24152f,#111321)}
+.progressHeroNumber{grid-row:span 2;font:900 clamp(58px,9vw,100px)/.9 Arial,sans-serif;letter-spacing:-.08em;background:linear-gradient(160deg,#ffe38c,#ff42bb 74%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.progressHeroNumber span{font-size:.38em;vertical-align:top;margin-left:4px}
+.progressHeroCopy b,.progressHeroCopy span{display:block}
+.progressHeroCopy b{font-size:15px;color:#fff}
+.progressHeroCopy span{margin-top:6px;color:#bdb2cd;font-size:10px;line-height:1.55}
+.progressHero .progressTrack{grid-column:2;height:10px;margin:2px 0 0;background:#30243c}
+.progressHero .progressTrack i{background:linear-gradient(90deg,#ff4bb7,#ffb66c)}
+.progressSummaryGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 18px}
+.progressSummaryGrid>div{padding:15px;border:1px solid #3c314e;border-radius:11px;background:#11121f}
+.progressSummaryGrid small,.progressSummaryGrid strong{display:block}
+.progressSummaryGrid small{font-size:10px;color:var(--muted)}
+.progressSummaryGrid strong{margin-top:7px;font:800 28px Arial,sans-serif;color:#fff}
+.accountStatusCard{display:flex;align-items:center;gap:12px;padding:15px;border:1px solid #453752;border-radius:12px;background:#11121f}
+.accountStatusDot{width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:#ff55bf;box-shadow:0 0 12px #ff55bf}
+.accountStatusCard>div{flex:1;min-width:0}
+.accountStatusCard b,.accountStatusCard small{display:block}
+.accountStatusCard b{font-size:12px;color:#fff}
+.accountStatusCard small{margin-top:4px;color:var(--muted);font-size:10px;overflow-wrap:anywhere}
+.accountStatusCard button{flex:0 0 auto;background:linear-gradient(120deg,#56254f,#30234c);border-color:#99518e;font-size:10px}
+.ps5Notice{display:flex;gap:14px;margin-top:18px;padding:17px;border:1px solid #3b3655;border-radius:12px;background:linear-gradient(125deg,#17182a,#11121e)}
+.ps5NoticeIcon{display:grid;place-items:center;flex:0 0 48px;height:48px;border:1px solid #6c4a8f;border-radius:12px;background:#29203f;color:#f3b2ed;font-weight:900;font-size:14px}
+.ps5Notice b{font-size:13px;color:#fff}
+.ps5Notice p{margin:7px 0;color:#c8bfd5;font-size:11px;line-height:1.7}
+.ps5Notice small{display:block;color:#a89bb9;font-size:10px;line-height:1.6}
+.infoGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 22px}
+.infoGrid article{padding:15px;border:1px solid #3d314f;border-radius:11px;background:#11121f}
+.infoGrid b{font-size:12px;color:#fff}
+.infoGrid p{margin:6px 0 0;font-size:11px;line-height:1.65;color:#bfb5cc}
+.subSectionTitle{margin:18px 0 10px;font:800 18px Arial,sans-serif}
+.footerRefined{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:26px 0 6px;padding:16px 0 0;border-top:1px solid #ffffff17;text-align:center}
+.footerRefined span{font-size:10px;color:#8f829f}
+.footerRefined .footerBrand{font-weight:900;letter-spacing:.16em;color:#ff78d0}
+.authOverlay{position:fixed;z-index:1001;inset:0;display:grid;place-items:center;padding:18px;background:#05050bd9;backdrop-filter:blur(16px);animation:authFadeIn .2s ease-out}
+.authDialog{position:relative;width:min(100%,440px);padding:26px;border:1px solid #75407b;border-radius:18px;background:radial-gradient(ellipse at 50% 0%,#4a1f4a66,transparent 45%),linear-gradient(145deg,#1b1729,#0c0e19);box-shadow:0 25px 80px #000b}
+.authClose{position:absolute;top:13px;right:13px;padding:3px 9px;border:1px solid #ffffff20;background:#ffffff0b;font-size:22px;color:#d9cde6}
+.authLogo{display:block;width:150px;max-height:105px;object-fit:contain;margin:0 auto 12px;filter:drop-shadow(0 5px 15px #e733b23b)}
+.authDialog>.sectionKicker{display:block;text-align:center}
+.authDialog h2{text-align:center;margin:8px 0;font:800 26px Arial,sans-serif;letter-spacing:-.04em}
+.authDialog>p{text-align:center;margin:0 auto 17px;max-width:330px;color:#b9aec9;font-size:11px;line-height:1.6}
+.authModeTabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:16px 0;padding:5px;border:1px solid #ffffff18;border-radius:10px;background:#0b0c16}
+.authModeTabs button{padding:9px;border-color:transparent;background:transparent;color:#b9aec9;font-size:11px}
+.authModeTabs button.active{border-color:#a54c94;background:linear-gradient(100deg,#5c2454,#30244c);color:#fff}
+.authDialog form label{display:block;margin:11px 0;color:#d6cce3;font-size:10px;font-weight:700}
+.authDialog form input{width:100%;display:block;margin:6px 0 0;padding:12px 13px;border:1px solid #453752;border-radius:9px;background:#090a13;color:#fff;font:12px Arial,sans-serif;outline:none}
+.authDialog form input:focus{border-color:#ec4cb7;box-shadow:0 0 0 3px #ec4cb720}
+.authSubmit{width:100%;margin-top:10px;padding:12px;border:1px solid #eb4cb8;background:linear-gradient(105deg,#ec249f,#8d42dc);color:#fff;font-size:12px;box-shadow:0 7px 22px #ef2e9d26}
+.authSubmit:disabled{opacity:.55;cursor:not-allowed}
+.authMessage{margin:13px 0 0;padding:10px 12px;border:1px solid #59406a;border-radius:8px;background:#1a1527;color:#e5c7e9;font-size:10px;line-height:1.55}
+.authFootnote{display:block;margin-top:15px;color:#94889e;text-align:center;font-size:9px;line-height:1.6}
+.leonidaIntro{position:fixed;z-index:2000;inset:0;display:grid;place-items:center;overflow:hidden;background:#080713;animation:introFadeOut .65s ease 2.85s forwards}
+.introBackdrop{position:absolute;inset:-2%;background-image:url('/brand/leonida-miami.webp');background-size:cover;background-position:center 55%;filter:saturate(1.12) contrast(1.05);transform:scale(1.035);animation:introSceneSettle 3.4s ease-out both}
+.introBackdrop:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center 48%,transparent 0 17%,#07061138 33%,#0706119c 76%,#070611 100%),linear-gradient(180deg,#07061155,transparent 30%,#0706114a)}
+.introVignette{position:absolute;inset:0;background:radial-gradient(ellipse at center 48%,transparent 0 24%,#05050b36 43%,#05050bd9 100%);backdrop-filter:blur(1px)}
+.introLogoWrap{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;width:min(84vw,860px);text-align:center;animation:introLogoPop .9s cubic-bezier(.16,1,.3,1) .18s both}
+.introLogo{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;filter:drop-shadow(0 18px 36px #05040ccf) drop-shadow(0 0 38px #ff3bb45c)}
+.introLogoWrap p{margin:2px 0 0;font-size:9px;letter-spacing:.42em;color:#ffe1f8;text-shadow:0 2px 12px #000;opacity:.82}
+.introLoading{position:absolute;z-index:3;bottom:36px;width:104px;height:2px;background:#ffffff30;overflow:hidden;border-radius:3px}
+.introLoading span{display:block;width:35%;height:100%;background:linear-gradient(90deg,#ff45b9,#ffc16a);box-shadow:0 0 12px #ff45b9;animation:introLoad 2.6s ease-in-out both}
+@keyframes introLogoPop{0%{opacity:0;transform:translateY(38px) scale(.72);filter:blur(12px)}62%{opacity:1;transform:translateY(-3px) scale(1.025);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes introSceneSettle{0%{transform:scale(1.1);filter:saturate(.6) blur(4px)}100%{transform:scale(1.035);filter:saturate(1.12) blur(0)}}
+@keyframes introFadeOut{0%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden;pointer-events:none}}
+@keyframes introLoad{0%{transform:translateX(-120%)}100%{transform:translateX(310%)}}
+@keyframes authFadeIn{from{opacity:0}to{opacity:1}}
+@media(max-width:850px){
+  .topRefined{align-items:flex-start;flex-direction:column}
+  .brandLockup{gap:10px}
+  .brandLogo{width:100px}
+  .brandCopy h1{font-size:20px}
+  .accountRefined{width:100%;justify-content:space-between}
+  .heroStatsRefined{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .heroStatsRefined>div{padding:11px 9px}
+  .heroStatsRefined strong{font-size:23px}
+  .heroStatsRefined small{font-size:8px;letter-spacing:.05em}
+  .heroStatsRefined span{font-size:9px}
+  .tabsRefined{overflow-x:auto}
+  .tabsRefined button{padding:10px 11px;font-size:10px}
+  .navIndex{display:none}
+  .sectionHeading{align-items:flex-start;flex-direction:column;gap:7px}
+  .sectionHeading>p{text-align:left}
+  .catalogControls{grid-template-columns:1fr}
+  .locationGrid{grid-template-columns:1fr}
+  .progressHero{grid-template-columns:1fr;gap:11px}
+  .progressHeroNumber{grid-row:auto}
+  .progressHero .progressTrack{grid-column:1}
+  .accountStatusCard{align-items:flex-start;flex-wrap:wrap}
+  .accountStatusCard button{width:100%}
+  .infoGrid{grid-template-columns:1fr}
+  .authDialog{padding:22px 18px}
+  .introLogoWrap{width:min(94vw,680px)}
+  .introLogoWrap p{font-size:8px;letter-spacing:.24em}
+}
+@media(prefers-reduced-motion:reduce){
+  .leonidaIntro,.introBackdrop,.introLogoWrap,.introLoading span{animation-duration:.01ms!important;animation-delay:0ms!important}
+}
