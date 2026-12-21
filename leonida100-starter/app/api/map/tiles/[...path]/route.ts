@@ -27,7 +27,7 @@ export async function GET(
     return new Response("Unsupported map tile", { status: 400 });
   }
 
-  const upstreamUrl = `https://maps.gtadb.org/tiles/${version}/${encodeURIComponent(tileSet)}/${zoom}/${filename}`;
+  const upstreamUrl = `https://maps.gtadb.org/tiles/${version}/${tileSet}/${zoom}/${filename}`;
   try {
     const upstream = await fetch(upstreamUrl, {
       headers: { "User-Agent": "LEONIDA-100/1.0 map tile proxy" },
