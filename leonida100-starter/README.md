@@ -13,9 +13,12 @@ Deutschsprachiges, responsives Fanprojekt für Vice City und Leonida. Die Oberfl
 
 ## Karte, Lizenz und Grenzen
 
-- Die 2D-Karte wird vom Community-Projekt Open GTA 6 Map eingebettet: https://gta6.fbritoferreira.com/
+- Die Ingame-Karte verwendet GTAMap.io: https://gtamap.io/ (Ingame map, Community map und Streets als externe Kartenlayer).
+- Eine separate 2D-Satellitenansicht ist über GTAMap.io verfügbar: https://gtamap.io/gta-6-satellite-map/. Sie kombiniert Community-Luftbildmaterial, Gelände und GTA-VI-Bodentexturen; Detailgrad variiert regional.
+- Der Button „Ganze Karte öffnen“ öffnet die aktuell ausgewählte externe Kartenansicht in einem neuen Tab.
+- Die vorherige Open-GTA-6-Map-Einbettung wurde entfernt. Deren Kreise konnten sowohl Pin-Cluster als auch Suchradius-Flächen für bestimmte Fundbereiche darstellen.
 - Die 3D-Schaltfläche ist eine gekennzeichnete Vorschau. Die verfügbare offene Kartengrundlage liefert keine vollständigen echten 3D-Gebäudemodelle.
-- Kartendaten und Map-Art werden unter CC BY 4.0 mit Namensnennung bereitgestellt. Siehe https://github.com/fbritoferreira/gta6 und https://creativecommons.org/licenses/by/4.0/.
+- GTAMap.io veröffentlicht seine Kartendaten- und Bildquellen in https://gtamap.io/credits/. Die Community-Kartendaten von GTADB und Open GTA 6 Map stehen unter CC BY 4.0; Namensnennung beibehalten. Siehe https://creativecommons.org/licenses/by/4.0/.
 - Community-Verifizierung ist keine offizielle Rockstar-Bestätigung. Nicht einzeln benannte Summen oder ungeklärte Hinweise werden nicht als bestätigte Orte ausgegeben.
 - Die Fundortliste ist derzeit eine versionierte TypeScript-Datenquelle im Repository, keine Supabase-Standorttabelle. Die bestehende Supabase-Tabelle `user_progress` bleibt ausschließlich für persönliche Fundort-Markierungen zuständig.
 
