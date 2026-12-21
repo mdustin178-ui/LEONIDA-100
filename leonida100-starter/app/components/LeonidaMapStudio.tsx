@@ -193,7 +193,7 @@ function MapCanvas({
       const sy = (y - parentY * 2) * parent.image.naturalHeight / 2;
       const sw = parent.image.naturalWidth / 2;
       const sh = parent.image.naturalHeight / 2;
-      context.drawImage(parent.image, sx, sy, sw, sh, dx, dy, size, size);
+      context!.drawImage(parent.image, sx, sy, sw, sh, dx, dy, size, size);
     }
 
     function drawMarkers() {
@@ -203,24 +203,24 @@ function MapCanvas({
         const y = height / 2 - (marker.y - map.centerY) * scale;
         if (x < -120 || x > width + 120 || y < -90 || y > height + 90) continue;
 
-        context.save();
-        context.shadowColor = "#000b";
-        context.shadowBlur = 10;
-        context.fillStyle = marker.color || "#ff4fa3";
-        context.beginPath();
-        context.arc(x, y, 7, 0, Math.PI * 2);
-        context.fill();
-        context.lineWidth = 2;
-        context.strokeStyle = "#fff";
-        context.stroke();
-        context.shadowBlur = 0;
-        context.font = "700 12px Inter, Arial, sans-serif";
-        const textWidth = context.measureText(marker.name).width;
-        context.fillStyle = "rgba(8, 11, 19, 0.82)";
-        context.fillRect(x + 12, y - 11, textWidth + 12, 22);
-        context.fillStyle = "#fff";
-        context.fillText(marker.name, x + 18, y + 4);
-        context.restore();
+        context!.save();
+        context!.shadowColor = "#000b";
+        context!.shadowBlur = 10;
+        context!.fillStyle = marker.color || "#ff4fa3";
+        context!.beginPath();
+        context!.arc(x, y, 7, 0, Math.PI * 2);
+        context!.fill();
+        context!.lineWidth = 2;
+        context!.strokeStyle = "#fff";
+        context!.stroke();
+        context!.shadowBlur = 0;
+        context!.font = "700 12px Inter, Arial, sans-serif";
+        const textWidth = context!.measureText(marker.name).width;
+        context!.fillStyle = "rgba(8, 11, 19, 0.82)";
+        context!.fillRect(x + 12, y - 11, textWidth + 12, 22);
+        context!.fillStyle = "#fff";
+        context!.fillText(marker.name, x + 18, y + 4);
+        context!.restore();
       }
     }
 
@@ -236,10 +236,10 @@ function MapCanvas({
         canvas.width = pixelWidth;
         canvas.height = pixelHeight;
       }
-      context.setTransform(dpr, 0, 0, dpr, 0, 0);
-      context.clearRect(0, 0, width, height);
-      context.fillStyle = view === "satellite" ? "#0a1921" : "#101924";
-      context.fillRect(0, 0, width, height);
+      context!.setTransform(dpr, 0, 0, dpr, 0, 0);
+      context!.clearRect(0, 0, width, height);
+      context!.fillStyle = view === "satellite" ? "#0a1921" : "#101924";
+      context!.fillRect(0, 0, width, height);
 
       const z = Math.max(0, Math.min(maxNativeZoom, Math.floor(map.zoom)));
       const scale = Math.pow(2, map.zoom - z);
@@ -262,7 +262,7 @@ function MapCanvas({
           const dy = offsetY + y * drawSize;
           const tile = getTile(z, x, y);
           if (tile.status === "loaded") {
-            context.drawImage(tile.image, dx, dy, drawSize, drawSize);
+            context!.drawImage(tile.image, dx, dy, drawSize, drawSize);
           } else {
             drawFallback(z, x, y, dx, dy, drawSize);
           }
@@ -272,13 +272,13 @@ function MapCanvas({
       drawMarkers();
 
       if (placingRef.current) {
-        context.save();
-        context.fillStyle = "rgba(4, 8, 15, 0.78)";
-        context.fillRect(16, 16, 255, 34);
-        context.fillStyle = "#82f0e2";
-        context.font = "700 12px Inter, Arial, sans-serif";
-        context.fillText("KLICKE AUF DIE KARTE, UM EINEN MARKER ZU SETZEN", 27, 38);
-        context.restore();
+        context!.save();
+        context!.fillStyle = "rgba(4, 8, 15, 0.78)";
+        context!.fillRect(16, 16, 255, 34);
+        context!.fillStyle = "#82f0e2";
+        context!.font = "700 12px Inter, Arial, sans-serif";
+        context!.fillText("KLICKE AUF DIE KARTE, UM EINEN MARKER ZU SETZEN", 27, 38);
+        context!.restore();
       }
     }
 
