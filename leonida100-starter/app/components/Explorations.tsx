@@ -11,12 +11,13 @@ type ExplorationCategory = {
   description: string;
   sourceCategories: string[];
   tone: string;
+  goal?: number;
 };
 
 const categories: ExplorationCategory[] = [
   { id: "autos", title: "Autos", icon: "🚘", description: "Besondere und fest auffindbare Fahrzeuge", sourceCategories: ["vehicles"], tone: "cars" },
   { id: "waffen", title: "Waffen", icon: "🔫", description: "Einzigartige Waffen und besondere Ausrüstung", sourceCategories: ["weapons"], tone: "weapons" },
-  { id: "waink-scans", title: "WAiNK-Scans", icon: "📱", description: "Scanbare Objekte und Entdeckungen", sourceCategories: ["waink-scans"], tone: "waink" },
+  { id: "waink-scans", title: "WAiNK-Scans", icon: "📱", description: "Scanbare Objekte und Entdeckungen", sourceCategories: ["waink-scans"], tone: "waink", goal: 100 },
   { id: "tiere", title: "Tiere", icon: "🦩", description: "Tierarten und besondere Wildtiere", sourceCategories: ["animals"], tone: "animals" },
   { id: "aktivitaeten", title: "Aktivitäten", icon: "🏁", description: "Freizeit, Herausforderungen und Aktivitäten", sourceCategories: ["activities"], tone: "activities" },
   { id: "easter-eggs", title: "Easter Eggs", icon: "👽", description: "Geheimnisse, Anspielungen und versteckte Details", sourceCategories: ["easter-eggs"], tone: "easter" },
@@ -156,6 +157,7 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap, 
   }, [entries, query, filter, found]);
 
   function categoryCount(category: ExplorationCategory) {
+    if (category.goal) return category.goal;
     const curatedCount = locations.filter(entry => category.sourceCategories.includes(entry.category)).length;
     const communityCount = communityEntries.filter(entry => entry.category === category.id && entry.status === "verified").length;
     return curatedCount + communityCount;
@@ -166,7 +168,8 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap, 
     const verifiedCommunity = communityEntries
       .filter(entry => entry.category === category.id && entry.status === "verified")
       .map(entry => ({ id: entry.id }));
-    return [...curated, ...verifiedCommunity].filter(entry => found[entry.id]).length;
+    const foundCount = [...curated, ...verifiedCommunity].filter(entry => found[entry.id]).length;
+    return category.goal ? Math.min(foundCount, category.goal) : foundCount;
   }
 
   async function submitSuggestion(event: FormEvent<HTMLFormElement>) {
@@ -238,6 +241,7 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap, 
           {categories.map(category => {
             const count = categoryCount(category);
             const done = categoryFound(category);
+            const listedCount = locations.filter(entry => category.sourceCategories.includes(entry.category)).length + communityEntries.filter(entry => entry.category === category.id && entry.status !== "rejected").length;
             const percent = count ? Math.round(done / count * 100) : 0;
             return (
               <button
@@ -255,7 +259,7 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap, 
                   <div className="explorationCategoryTitle"><b>{category.title}</b><span>↗</span></div>
                   <p>{category.description}</p>
                   <div className="explorationCategoryMeta">
-                    <span>{count ? `${count} Einträge` : "Einträge werden ergänzt"}</span>
+                    <span>{category.goal ? `${listedCount} Scans gelistet · ${count} für 100%` : count ? `${count} Einträge` : "Einträge werden ergänzt"}</span>
                     {count > 0 && <strong>{done}/{count} · {percent}%</strong>}
                   </div>
                   {count > 0 && <div className="explorationMiniTrack"><i style={{ width: percent + "%" }} /></div>}
@@ -268,8 +272,10 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap, 
         <>
           <div className="explorationListToolbar">
             <div className="explorationListCount">
-              <b>{entries.length} Einträge</b>
-              <span>{entries.filter(entry => found[entry.id]).length} davon gefunden · inklusive Community-Hinweisen</span>
+              <b>{entries.length} {selectedCategory.goal ? "Scans gelistet" : "Einträge"}</b>
+              <span>{selectedCategory.goal
+                ? `${Math.min(entries.filter(entry => found[entry.id]).length, selectedCategory.goal)} / ${selectedCategory.goal} für 100% · ${entries.filter(entry => found[entry.id]).length} insgesamt gefunden`
+                : `${entries.filter(entry => found[entry.id]).length} davon gefunden · inklusive Community-Hinweisen`}</span>
             </div>
             <div className="explorationFilters">
               <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Kategorie durchsuchen …" aria-label="Kategorie durchsuchen" />
