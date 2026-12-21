@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { locations } from "../data/locations";
+import { unverifiedLeads } from "../data/unverified-leads";
 
 const categories = [
   ["collectibles","Sammelobjekte","🏆"],
@@ -297,7 +298,17 @@ export default function Home() {
         <li><a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noreferrer">Open GTA 6 Map – GitHub</a></li>
         <li><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0 Lizenz</a></li>
       </ul>
-      <p className="warning">Community-Verifizierung ist keine offizielle Rockstar-Bestätigung. Summen ohne konkrete Fundnamen und Positionen werden nicht als Einzelfunde eingetragen. Nicht bestätigte Hinweise stehen separat in der Recherche-Notiz und werden nicht in den bestätigten Katalog gemischt.</p>
+      <h3>Offene Prüfhinweise</h3>
+      <p className="hint">Diese Meldungen sind ausdrücklich unbestätigt und erscheinen deshalb nicht in der Fundortliste.</p>
+      <div className="unverifiedGrid">
+        {unverifiedLeads.map(lead=><article className="unverifiedCard" key={lead.id}>
+          <div className="unverifiedBadge">⚠ UNBESTÄTIGT</div>
+          <b>{lead.title}</b><span>{lead.region} · {lead.category}</span>
+          <p>{lead.reason}</p>
+          <a href={lead.sourceUrl} target="_blank" rel="noreferrer">Prüfquelle öffnen ↗</a>
+        </article>)}
+      </div>
+      <p className="warning">Community-Verifizierung ist keine offizielle Rockstar-Bestätigung. Summen ohne konkrete Fundnamen und Positionen werden nicht als Einzelfunde eingetragen. Weitere Details stehen in data/RESEARCH_NOTES.md im GitHub-Projekt.</p>
       <p className="hint">Die eingebettete Karte ist ein eigenständiges Community-Angebot und wird nicht automatisch mit den persönlichen Markierungen synchronisiert. Die Katalogeinträge und ihre Markierungen sind davon getrennt.</p>
     </section>}
 
