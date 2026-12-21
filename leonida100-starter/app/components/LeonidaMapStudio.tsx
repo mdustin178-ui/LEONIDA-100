@@ -326,9 +326,12 @@ function MapCanvas({
       if (!pointerDown || pointerId !== event.pointerId) return;
       pointerDown = false;
       pointerId = null;
-      if (!moved && Math.hypot(event.clientX - startX, event.clientY - startY) < 4) {
-        // Normal clicks do not place a pin. Marker mode is explicit.
-      }
+    }
+
+    function onPointerCancel(event: PointerEvent) {
+      if (pointerId !== event.pointerId) return;
+      pointerDown = false;
+      pointerId = null;
     }
 
     function onWheel(event: WheelEvent) {
@@ -349,7 +352,7 @@ function MapCanvas({
     canvas.addEventListener("pointerdown", onPointerDown);
     canvas.addEventListener("pointermove", onPointerMove);
     canvas.addEventListener("pointerup", onPointerUp);
-    canvas.addEventListener("pointercancel", onPointerUp);
+    canvas.addEventListener("pointercancel", onPointerCancel);
     canvas.addEventListener("wheel", onWheel, { passive: false });
     canvas.addEventListener("contextmenu", event => event.preventDefault());
     window.addEventListener("resize", resize);
@@ -363,7 +366,7 @@ function MapCanvas({
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerup", onPointerUp);
-      canvas.removeEventListener("pointercancel", onPointerUp);
+      canvas.removeEventListener("pointercancel", onPointerCancel);
       canvas.removeEventListener("wheel", onWheel);
       tileCache.clear();
       if (raf) cancelAnimationFrame(raf);
@@ -641,9 +644,10 @@ export default function LeonidaMapStudio() {
       <div className="mapStudioBottom">
         <div className="mapCredits">
           <b>Kartendaten & Lizenzen</b>
-          <span>Ingame 2D: Open GTA 6 Map · CC BY 4.0</span>
-          <span>Satellit & 3D-Terrain: GTADB Map Tiles · CC BY 4.0 · 3D-Renderer: MIT</span>
-          <span>Keine externe Karten-Website, keine iFrames und keine Weiterleitung.</span>
+          <span><a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noreferrer">Map data from Open GTA 6 Map (fbritoferreira), CC BY 4.0</a></span>
+          <span><a href="https://map.gtadb.org/" target="_blank" rel="noreferrer">GTA VI Map Tiles (CC BY 4.0) — GTADB</a></span>
+          <span><a href="https://github.com/rolux/gtamaplib-vc" target="_blank" rel="noreferrer">GTADB 3D-Terrain-Renderer — MIT-Lizenz</a></span>
+          <span>Die Kartenoberfläche bleibt in LEONIDA. Kacheln werden über unsere eigenen /api/map-Routen geladen; keine fremden Karten-Webseiten, iFrames oder Weiterleitungen.</span>
         </div>
         {markers.length > 0 && (
           <div className="customMarkerList">
