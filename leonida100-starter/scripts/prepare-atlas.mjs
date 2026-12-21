@@ -55,7 +55,7 @@ async function main() {
   if (!response.ok || !response.body) throw new Error(`Could not download Leonida Atlas: HTTP ${response.status}`);
   await pipeline(Readable.fromWeb(response.body), createWriteStream(ARCHIVE));
 
-  const roots = ["src", "public", "scripts/finalize-build.mjs", "index.html", "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "tsconfig.json", "vite.config.ts"];
+  const roots = ["src", "public", "scripts/finalize-build.mjs", "index.html", "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "tsconfig.json", "vite.config.ts", "LICENSE", "NOTICE", "THIRD_PARTY_LICENSES.md"];
   await extract({
     file: ARCHIVE, cwd: SOURCE, strip: 1,
     filter: (entry) => {
