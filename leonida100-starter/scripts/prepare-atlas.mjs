@@ -106,7 +106,8 @@ async function main() {
     ["Nature", "Natur", "category nature"],
     ["Transport", "Verkehr", "category transport"],
     ["Businesses", "Geschäfte", "category businesses"],
-    ["Personal", "Eigene Marker", "category personal"],
+    ["name: 'Personal'", "name: 'Eigene Marker'", "category personal"],
+    ["Personal marker", "Eigener Marker", "personal marker description"],
     ["Choose what appears on the map. Layers at the top draw above the others.", "Wähle, was auf der Karte angezeigt wird. Obere Ebenen liegen über den unteren.", "layer introduction"],
     ["Browse categories", "Kategorien", "category label"],
     ["Favorites", "Favoriten", "favorites filter"],
@@ -115,11 +116,12 @@ async function main() {
     ["Uncertain entries", "Unsichere Hinweise", "evidence uncertain"],
     ["Reset filters", "Filter zurücksetzen", "reset filters"],
     ["Loading the public catalogue…", "Öffentlicher Ortskatalog wird geladen …", "catalog loading"],
-    ["Search places, regions, tags", "Orte, Regionen oder Tags suchen", "search placeholder"],
-    ["Explore", "Erkunden", "tab explore"],
-    ["Layers", "Ebenen", "tab layers"],
-    ["Saved", "Gespeichert", "tab saved"],
-    ["Settings", "Einstellungen", "settings"]
+    ['placeholder="Search places, regions, tags"', 'placeholder="Orte, Regionen oder Tags suchen"', "search placeholder"],
+    ['aria-label="Search places, regions, tags"', 'aria-label="Orte, Regionen oder Tags suchen"', "search accessibility label"],
+    ["name: 'Explore', icon: Compass", "name: 'Erkunden', icon: Compass", "tab explore"],
+    ["name: 'Layers', icon: Layers", "name: 'Ebenen', icon: Layers", "tab layers"],
+    ["name: 'Saved', icon: Bookmark", "name: 'Gespeichert', icon: Bookmark", "tab saved"],
+    ["\n            Settings\n", "\n            Einstellungen\n", "settings"]
   ]);
   await patchFile("index.html", [
     ['<html lang="en">', '<html lang="de">', "document language"],
