@@ -137,7 +137,7 @@ function MapCanvas({
     let lastX = 0;
     let lastY = 0;
     let pointerId: number | null = null;
-    const map = { centerX: 0, centerY: 0, zoom: view === "ingame" ? 0.55 : 0.65 };
+    const map = { centerX: 0, centerY: 0, zoom: 0.55 };
 
     const tileUrl = (z: number, x: number, y: number) =>
       `/api/map/ingame/day/${z}/${z},${y},${x}.webp`;
@@ -363,7 +363,7 @@ function MapCanvas({
     mapCanvas.addEventListener("contextmenu", event => event.preventDefault());
     window.addEventListener("resize", resize);
     const observer = new ResizeObserver(resize);
-    observer.observe(canvas);
+    observer.observe(mapCanvas);
     draw();
 
     return () => {
@@ -666,7 +666,7 @@ export default function LeonidaMapStudio() {
         <button className={view === "ingame" ? "active" : ""} onClick={() => { setView("ingame"); setMapError(null); }}>
           Ingame 2D
         </button>
-        <button className={view === "satellite" ? "active" : ""} onClick={() => { setView("satellite"); setMapError(null); }}>
+        <button className={view === "satellite" ? "active" : ""} onClick={() => { setView("satellite"); cancelMarkerPlacement(); setMapError(null); }}>
           Satellit 2D
         </button>
         <button className={view === "3d" ? "active" : ""} onClick={() => { setView("3d"); setMapError(null); }}>

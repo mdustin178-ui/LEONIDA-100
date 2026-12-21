@@ -166,3 +166,17 @@
 
 .mapCredits a{color:var(--cyan);text-decoration:underline;text-underline-offset:2px;font-weight:700}
 .mapCredits a:hover{color:#fff}
+
+/* Satellite placeholder: keep the choice in LEONIDA without misrepresenting an unlicensed image source. */
+.satellitePending{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;
+  text-align:center;padding:clamp(22px,5vw,58px);
+  background:
+    radial-gradient(ellipse at 70% 20%,rgba(44,118,127,.23),transparent 40%),
+    radial-gradient(ellipse at 20% 75%,rgba(101,74,130,.18),transparent 45%),
+    linear-gradient(145deg,#101d2a,#111523 58%,#1b1729);
+}
+.satellitePendingKicker{font-size:10px;font-weight:900;letter-spacing:.24em;color:var(--cyan)}
+.satellitePending h3{font:800 clamp(26px,4vw,40px) 'Barlow Condensed';margin:12px 0 8px;color:#fff}
+.satellitePending p{max-width:560px;margin:0;color:#d0cede;font-size:12px;line-height:1.75}
+.satellitePending span{max-width:560px;margin-top:16px;padding:10px 14px;border:1px solid #554d70;border-radius:9px;background:#1a2030aa;color:#b9c9de;font-size:10px;line-height:1.6}
