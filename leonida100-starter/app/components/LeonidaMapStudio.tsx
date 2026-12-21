@@ -490,6 +490,7 @@ function Map3DView({
 export default function LeonidaMapStudio() {
   const [view, setView] = useState<MapView>("ingame");
   const [markers, setMarkers] = useState<MapMarker[]>([]);
+  const [markersReady, setMarkersReady] = useState(false);
   const [placingMarker, setPlacingMarker] = useState(false);
   const [draftPoint, setDraftPoint] = useState<MapPoint | null>(null);
   const [draftName, setDraftName] = useState("");
@@ -505,10 +506,13 @@ export default function LeonidaMapStudio() {
       }
     } catch {
       // Ignore a malformed local marker backup and keep the empty list.
+    } finally {
+      setMarkersReady(true);
     }
   }, []);
 
   useEffect(() => {
+    if (!markersReady) return;
     try {
       localStorage.setItem(MAP_STORAGE_KEY, JSON.stringify(markers));
     } catch {
