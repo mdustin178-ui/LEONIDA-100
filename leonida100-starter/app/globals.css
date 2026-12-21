@@ -454,3 +454,32 @@ body{background:radial-gradient(ellipse at 50% -18%,#46234f 0,transparent 42%),r
 .mapFocusBanner small{color:#bcaecb;font-size:9px}
 .mapModeBarStudio .mapFocusResetButton{border-color:#cb5da6;background:linear-gradient(100deg,#542249,#292047);color:#fff;font-weight:900}
 .mapModeBarStudio .mapFocusResetButton:hover{border-color:#ff8bd3;background:#612956}
+
+
+/* Community contributions inside the exploration categories */
+.explorationAddButton{padding:9px 12px;border:1px solid #a34a91;border-radius:8px;background:linear-gradient(100deg,#4c2048,#26203d);color:#ffe0f4;font-size:9px;font-weight:900;white-space:nowrap}
+.explorationAddButton:hover{border-color:#ff8bd3;background:#5b2852}
+.explorationSuggestionForm{display:grid;gap:14px;padding:17px;border:1px solid #82508a;border-radius:13px;background:radial-gradient(ellipse at 100% 0%,#8d3c7c24,transparent 45%),linear-gradient(140deg,#1d172b,#0d101b)}
+.suggestionFormHeading b,.suggestionFormHeading span{display:block}
+.suggestionFormHeading b{color:#fff;font-size:14px}
+.suggestionFormHeading span{margin-top:5px;color:#b9aec9;font-size:10px;line-height:1.55}
+.suggestionFormGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.suggestionFormGrid label{display:grid;gap:6px;color:#e5d7ea;font-size:10px;font-weight:800}
+.suggestionFormGrid input,.suggestionFormGrid textarea{width:100%;min-width:0;padding:10px 11px;border:1px solid #493b59;border-radius:8px;background:#090b15;color:#fff;font:11px Arial,sans-serif;outline:none}
+.suggestionFormGrid input:focus,.suggestionFormGrid textarea:focus{border-color:#f05fbd;box-shadow:0 0 0 3px #f05fbd1b}
+.suggestionFormGrid textarea{min-height:84px;resize:vertical;line-height:1.5}
+.suggestionFormGrid .suggestionWide{grid-column:1/-1}
+.suggestionOptional{display:inline;color:#9e90ad;font-size:8px;font-weight:500}
+.suggestionFormNote{margin:0;padding:10px 12px;border-left:2px solid #d968b7;background:#20162a;color:#c5b7d1;font-size:9px;line-height:1.6}
+.suggestionFormActions{display:flex;justify-content:flex-end;gap:8px}
+.suggestionFormActions button{padding:9px 13px;border:1px solid #c34c9b;border-radius:8px;background:linear-gradient(100deg,#d92f9f,#7b39b5);color:#fff;font-size:9px;font-weight:900}
+.suggestionFormActions .explorationCancelButton{border-color:#51445d;background:#171421;color:#c8bbd2}
+.suggestionFormActions button:disabled{opacity:.55;cursor:not-allowed}
+.explorationSubmitMessage{margin:0;padding:10px 12px;border:1px solid #4f846f;border-radius:9px;background:#14251f;color:#b7f2d9;font-size:10px;line-height:1.55}
+.communityPendingTag{display:inline-flex;margin-top:8px;padding:5px 8px;border:1px solid #846d42;border-radius:6px;background:#302818;color:#f7d997;font-size:8px;font-weight:900;letter-spacing:.09em}
+@media(max-width:760px){
+  .explorationAddButton{width:100%}
+  .suggestionFormGrid{grid-template-columns:1fr}
+  .suggestionFormGrid .suggestionWide{grid-column:1}
+  .suggestionFormActions{display:grid;grid-template-columns:1fr 1fr}
+}
