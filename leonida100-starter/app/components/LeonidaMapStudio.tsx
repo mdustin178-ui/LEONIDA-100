@@ -132,6 +132,7 @@ function MapCanvas({
     const canvas = canvasRef.current;
     const context = canvas?.getContext("2d");
     if (!canvas || !context) return;
+    const mapCanvas: HTMLCanvasElement = canvas;
 
     const ranges = view === "ingame" ? INGAME_RANGES : SATELLITE_RANGES;
     const maxNativeZoom = view === "ingame" ? 5 : 7;
@@ -226,15 +227,15 @@ function MapCanvas({
 
     function draw() {
       raf = 0;
-      const rect = canvas.getBoundingClientRect();
+      const rect = mapCanvas.getBoundingClientRect();
       width = Math.max(1, rect.width);
       height = Math.max(1, rect.height);
       dpr = Math.min(2, window.devicePixelRatio || 1);
       const pixelWidth = Math.max(1, Math.floor(width * dpr));
       const pixelHeight = Math.max(1, Math.floor(height * dpr));
-      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
-        canvas.width = pixelWidth;
-        canvas.height = pixelHeight;
+      if (mapCanvas.width !== pixelWidth || mapCanvas.height !== pixelHeight) {
+        mapCanvas.width = pixelWidth;
+        mapCanvas.height = pixelHeight;
       }
       context!.setTransform(dpr, 0, 0, dpr, 0, 0);
       context!.clearRect(0, 0, width, height);
@@ -315,7 +316,7 @@ function MapCanvas({
       pointerId = event.pointerId;
       startX = lastX = event.clientX;
       startY = lastY = event.clientY;
-      canvas.setPointerCapture(event.pointerId);
+      mapCanvas.setPointerCapture(event.pointerId);
     }
 
     function onPointerMove(event: PointerEvent) {
@@ -335,7 +336,7 @@ function MapCanvas({
 
     function onPointerUp(event: PointerEvent) {
       if (placingRef.current) {
-        const rect = canvas.getBoundingClientRect();
+        const rect = mapCanvas.getBoundingClientRect();
         const point = screenToWorld(event.clientX - rect.left, event.clientY - rect.top);
         onPlaceRef.current(point);
         scheduleDraw();
@@ -354,7 +355,7 @@ function MapCanvas({
 
     function onWheel(event: WheelEvent) {
       event.preventDefault();
-      const rect = canvas.getBoundingClientRect();
+      const rect = mapCanvas.getBoundingClientRect();
       const px = event.clientX - rect.left;
       const py = event.clientY - rect.top;
       const before = screenToWorld(px, py);
@@ -367,12 +368,12 @@ function MapCanvas({
       scheduleDraw();
     }
 
-    canvas.addEventListener("pointerdown", onPointerDown);
-    canvas.addEventListener("pointermove", onPointerMove);
-    canvas.addEventListener("pointerup", onPointerUp);
-    canvas.addEventListener("pointercancel", onPointerCancel);
-    canvas.addEventListener("wheel", onWheel, { passive: false });
-    canvas.addEventListener("contextmenu", event => event.preventDefault());
+    mapCanvas.addEventListener("pointerdown", onPointerDown);
+    mapCanvas.addEventListener("pointermove", onPointerMove);
+    mapCanvas.addEventListener("pointerup", onPointerUp);
+    mapCanvas.addEventListener("pointercancel", onPointerCancel);
+    mapCanvas.addEventListener("wheel", onWheel, { passive: false });
+    mapCanvas.addEventListener("contextmenu", event => event.preventDefault());
     window.addEventListener("resize", resize);
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
@@ -381,11 +382,11 @@ function MapCanvas({
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", resize);
-      canvas.removeEventListener("pointerdown", onPointerDown);
-      canvas.removeEventListener("pointermove", onPointerMove);
-      canvas.removeEventListener("pointerup", onPointerUp);
-      canvas.removeEventListener("pointercancel", onPointerCancel);
-      canvas.removeEventListener("wheel", onWheel);
+      mapCanvas.removeEventListener("pointerdown", onPointerDown);
+      mapCanvas.removeEventListener("pointermove", onPointerMove);
+      mapCanvas.removeEventListener("pointerup", onPointerUp);
+      mapCanvas.removeEventListener("pointercancel", onPointerCancel);
+      mapCanvas.removeEventListener("wheel", onWheel);
       tileCache.clear();
       if (raf) cancelAnimationFrame(raf);
     };
