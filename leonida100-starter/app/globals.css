@@ -485,3 +485,9 @@ body{background:radial-gradient(ellipse at 50% -18%,#46234f 0,transparent 42%),r
 }
 
 .communitySourceTag{max-width:180px;padding:4px 7px;border-color:#795f38!important;background:#2c2418!important;color:#f4d18c!important;white-space:normal;line-height:1.3}
+
+
+/* Wainks category artwork */
+.explorationCategoryArtwork{position:relative;overflow:hidden}
+.explorationCategoryImage{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.explorationCategoryArtwork:has(.explorationCategoryImage) .explorationArtworkWord{z-index:1}
