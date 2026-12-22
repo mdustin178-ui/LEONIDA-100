@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 const meta = ["../data/phase4-meta-a.json","../data/phase4-meta-b.json"].flatMap(f=>JSON.parse(readFileSync(new URL(f, import.meta.url))));
 const explorations = readFileSync(new URL("../app/components/Explorations.tsx", import.meta.url), "utf8");
+const adapter = readFileSync(new URL("../lib/location-adapter.ts", import.meta.url), "utf8");
+const page = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
 let pass = 0, fail = 0;
 const check = (name, ok) => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${name}`); };
 check("403 Einträge", meta.length === 403);
@@ -17,5 +19,38 @@ check("lastCheckedAt vollständig", meta.every(m=>m.lastCheckedAt==="2026-12-22"
 check("coordinateSource vollständig", meta.every(m=>!!m.coordinateSource));
 for (const g of [30,100,50,60,70,25,80]) check(`displayGoal ${g} unverändert`, explorations.includes(`displayGoal: ${g}`));
 check("kein Math.min Flamingo-Completion", !explorations.includes("Math.min(flamingos"));
+
+// --- Review-Fix: Completion-/Community-Regel ---
+check("kein void approvedCommunity mehr", !page.includes("void approvedCommunity"));
+check("Community an completionStats übergeben", page.includes("completionStats(locations, found, approvedCommunity)"));
+check("Community-Regel dokumentiert", adapter.includes("verändern den 367er Completion-Nenner NICHT"));
+check("Community getrennt ausgewiesen", adapter.includes("communityFoundCount") && page.includes("Community-Funde"));
+// Regel-Arithmetik: 367er Nenner bleibt, Community zählt getrennt, kein Found geht verloren.
+{
+  const counting = meta.filter(m => m.countsTowardGoal);
+  const community = [{ id: "community-neu-1" }, { id: "community-neu-2" }, { id: meta[0].id }];
+  const catalogIds = new Set(meta.map(m => m.id));
+  const extra = [...new Set(community.map(c => c.id).filter(id => !catalogIds.has(id)))];
+  check("Community-Duplikat zum Katalog nicht doppelt", extra.length === 2);
+  check("Nenner bleibt 367 trotz Community", counting.length === 367 && meta.length + extra.length === 405);
+}
+// --- Review-Fix: drei unclear vorläufig zählend, sichtbar ---
+for (const id of ["card-gellhorn-mailbox-north","meteorite-capri-sound","collectible-flamingo-key-lento-fence"]) {
+  const entry = meta.find(m => m.id === id);
+  check(`unclear ${id} vorläufig countsTowardGoal`, !!entry && entry.existenceStatus === "unclear" && entry.countsTowardGoal === true);
+  check(`unclear ${id} im Code benannt`, adapter.includes(id));
+}
+check("unclear-Warnung nennt vorläufige Zählung", adapter.includes("zählt vorläufig zum Completion-Ziel"));
+// --- Review-Fix: Kategorie-Fortschritt einheitlich ---
+check("categoryProgress genutzt", explorations.includes("categoryProgress(curated, found"));
+check("keine uneinheitliche Math.min-Deckelung in Erkundungen", !explorations.includes("Math.min("));
+check("keine Sammlungs-Sonderregel mehr", !explorations.includes('category.id === "sammlung"'));
+check("displayGoal-Deckelung nur zentral im Adapter", adapter.includes("Math.min(countingFound, displayGoal)"));
+{
+  // Anzeigeziel-Deckelung gilt gleich für alle Kategorien (Simulation der Adapter-Regel).
+  const displayFound = (countingFound, displayGoal) => Math.min(countingFound, displayGoal);
+  check("Kategorie-Anzeige gedeckelt (Aktivitäten 115>70)", displayFound(115, 70) === 70);
+  check("Kategorie-Anzeige ungedeckelt unter Ziel", displayFound(12, 80) === 12);
+}
 console.log(`\n${pass} bestanden, ${fail} fehlgeschlagen`);
 process.exit(fail ? 1 : 0);

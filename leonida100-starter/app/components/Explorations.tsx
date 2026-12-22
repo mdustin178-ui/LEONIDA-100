@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { LocationEntry } from "../../data/locations";
-import { warningLabel, type EnrichedLocation } from "../../lib/location-adapter";
+import { warningLabel, categoryProgress, type EnrichedLocation } from "../../lib/location-adapter";
 import { supabase } from "../../lib/supabase";
 
 type ExplorationCategory = {
@@ -159,31 +159,25 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap, 
     });
   }, [entries, query, filter, found]);
 
-  function categoryCount(category: ExplorationCategory) {
-    if (category.displayGoal) return category.displayGoal;
-    if (category.goal) return category.goal;
-    if (category.id === "sammlung") {
-      const regularItems = locations.filter(entry => category.sourceCategories.includes(entry.category) && entry.category !== "cocaine-flamingos").length;
-      const communityCount = communityEntries.filter(entry => entry.category === category.id && entry.status === "verified").length;
-      return regularItems + 100 + communityCount;
-    }
-    const curatedCount = locations.filter(entry => category.sourceCategories.includes(entry.category)).length;
-    const communityCount = communityEntries.filter(entry => entry.category === category.id && entry.status === "verified").length;
-    return curatedCount + communityCount;
-  }
-
-  function categoryFound(category: ExplorationCategory) {
+  // Review-Fix: einheitlicher Kategorie-Fortschritt für alle Kategorien.
+  // Zählende Funde immer über countsTowardGoal; displayGoal ist eine separate
+  // Anzeige (30/100/50/60/70/25/80, unverändert) und wird für alle Kategorien
+  // gleich gedeckelt. Verifizierte Community-Funde werden getrennt gezählt und
+  // ändern weder Completion-Nenner noch Anzeigeziel (Regel: location-adapter.ts).
+  function progressFor(category: ExplorationCategory) {
     const curated = locations.filter(entry => category.sourceCategories.includes(entry.category));
     const verifiedCommunity = communityEntries
       .filter(entry => entry.category === category.id && entry.status === "verified")
-      .map(entry => ({ id: entry.id }));
-    if (category.id === "sammlung") {
-      // Phase 4: countsTowardGoal statt Math.min(...,100); displayGoal bleibt separate Anzeige.
-      return curated.filter(entry => entry.phase4?.countsTowardGoal && found[entry.id]).length
-        + verifiedCommunity.filter(entry => found[entry.id]).length;
-    }
-    const foundCount = [...curated, ...verifiedCommunity].filter(entry => found[entry.id]).length;
-    return category.displayGoal ? Math.min(foundCount, category.displayGoal) : category.goal ? Math.min(foundCount, category.goal) : foundCount;
+      .map(entry => ({ id: entry.id, category: entry.category }));
+    return categoryProgress(curated, found, category.displayGoal ?? category.goal, verifiedCommunity);
+  }
+
+  function categoryCount(category: ExplorationCategory) {
+    return progressFor(category).displayGoal;
+  }
+
+  function categoryFound(category: ExplorationCategory) {
+    return progressFor(category).displayFound;
   }
 
   async function submitSuggestion(event: FormEvent<HTMLFormElement>) {
@@ -287,11 +281,7 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap, 
           <div className="explorationListToolbar">
             <div className="explorationListCount">
               <b>{entries.length} {selectedCategory.goal ? "Scans gelistet" : "Einträge"}</b>
-              <span>{selectedCategory.goal
-                ? `${Math.min(entries.filter(entry => found[entry.id]).length, selectedCategory.goal)} / ${selectedCategory.goal} für 100% · ${entries.filter(entry => found[entry.id]).length} insgesamt gefunden`
-                : selectedCategory.id === "sammlung"
-                  ? `${entries.filter(entry => "phase4" in entry && entry.phase4?.countsTowardGoal && found[entry.id]).length} zählende Sammlungsfunde für 100% · ${entries.filter(entry => found[entry.id]).length} insgesamt gefunden`
-                  : `${entries.filter(entry => found[entry.id]).length} davon gefunden · inklusive Community-Hinweisen`}</span>
+              <span>{(() => { const progress = progressFor(selectedCategory); return `${progress.countingFound} zählende Funde für 100% · ${progress.foundTotal} insgesamt gefunden${progress.communityCount > 0 ? ` · davon ${progress.communityFound} Community-Funde (getrennt gezählt)` : ""} · Anzeigeziel ${progress.displayGoal}`; })()}</span>
             </div>
             <div className="explorationFilters">
               <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Kategorie durchsuchen …" aria-label="Kategorie durchsuchen" />

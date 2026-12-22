@@ -292,9 +292,11 @@ export default function Home() {
     return matchesCategory && matchesSearch && matchesProgress;
   }), [selected, search, progressFilter, found]);
 
-  // Phase 4: Completion über countsTowardGoal (367), Katalog 403, displayGoal separat in Erkundungen.
-  void approvedCommunity;
-  const stats = completionStats(locations, found);
+  // Phase 4 Review-Fix: Completion über countsTowardGoal (367), Katalog 403.
+  // Verifizierte Community-Einträge werden getrennt ausgewiesen und ändern den
+  // 367er Nenner nicht, bis sie kuratiert in den Katalog aufgenommen werden
+  // (verbindliche Regel in lib/location-adapter.ts).
+  const stats = completionStats(locations, found, approvedCommunity);
   const totalEntryCount = stats.goalCount;
   const catalogCount = stats.catalogCount;
   const foundCount = stats.foundCount;
@@ -347,7 +349,7 @@ export default function Home() {
           <div>
             <small>Gefundene Orte</small>
             <strong>{foundCount} / {totalEntryCount}</strong>
-            <span>{totalEntryCount} Completion-Ziele · {catalogCount} Fundorte</span>
+            <span>{totalEntryCount} Completion-Ziele · {catalogCount} Fundorte{stats.communityCount > 0 ? ` · +${stats.communityCount} Community-Funde (${stats.communityFoundCount} gefunden)` : ""}</span>
           </div>
           <div>
             <small>Konto & Synchronisierung</small>
@@ -451,7 +453,7 @@ export default function Home() {
             <div className="progressHero">
               <div className="progressHeroNumber">{completion}<span>%</span></div>
               <div className="progressHeroCopy">
-                <b>{foundCount} von {totalEntryCount} Completion-Zielen erledigt · {catalogCount} Fundorte im Katalog</b>
+                <b>{foundCount} von {totalEntryCount} Completion-Zielen erledigt · {catalogCount} Fundorte im Katalog{stats.communityCount > 0 ? ` · ${stats.communityFoundCount} von ${stats.communityCount} Community-Funden erledigt (zählen erst nach kuratierter Aufnahme zum Completion-Ziel)` : ""}</b>
                 <span>Der Fortschritt bezieht sich auf den LEONIDA-Katalog, nicht auf den internen GTA-VI-Spielstand.</span>
               </div>
               <div className="progressTrack"><i style={{ width: completion + "%" }} /></div>
