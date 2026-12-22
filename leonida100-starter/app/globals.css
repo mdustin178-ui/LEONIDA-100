@@ -697,3 +697,80 @@ body{
 @media(max-width:850px){
   .introProgressTrack{width:38vw;height:9px;bottom:18.2%}
 }
+
+/* LEONIDA primary navigation — compact centered neon glass menu */
+.mainHeader{
+  display:grid;
+  grid-template-columns:minmax(150px,1fr) auto minmax(150px,1fr);
+  align-items:center;
+  gap:18px;
+  padding:8px 0 16px;
+  border-bottom:1px solid rgba(255,87,199,.2);
+}
+.mainHeader .brandLockup{min-width:0}
+.mainHeader .brandLogo{width:clamp(128px,12vw,166px)}
+.mainNav{
+  justify-content:center;
+  align-items:center;
+  gap:4px;
+  margin:0;
+  padding:6px;
+  border:1px solid rgba(255,93,207,.24);
+  border-radius:999px;
+  background:linear-gradient(100deg,rgba(17,9,29,.82),rgba(29,10,37,.78));
+  box-shadow:0 8px 28px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.04);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+}
+.mainNav button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:42px;
+  padding:9px 13px;
+  border:1px solid transparent;
+  border-radius:999px;
+  background:transparent;
+  color:#eee0f1;
+  font-size:12px;
+  font-weight:650;
+  white-space:nowrap;
+  transition:background .2s ease,box-shadow .2s ease,color .2s ease;
+}
+.mainNav button svg{
+  width:18px;height:18px;flex:0 0 18px;
+  fill:none;stroke:currentColor;stroke-width:1.9;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+.mainNav button:hover{background:rgba(255,50,184,.13);color:#fff}
+.mainNav button.selected{
+  color:#fff;
+  border-color:rgba(255,94,213,.55);
+  background:linear-gradient(110deg,#b50c91,#6c1b86);
+  box-shadow:0 0 12px rgba(255,30,181,.48),0 0 28px rgba(255,30,181,.24),inset 0 1px rgba(255,255,255,.22);
+}
+.mainHeader .accountRefined{
+  justify-self:end;
+  display:flex;
+  align-items:center;
+  gap:9px;
+  padding:7px 8px 7px 12px;
+  border:1px solid rgba(255,92,205,.3);
+  border-radius:999px;
+  background:rgba(15,9,27,.8);
+  box-shadow:0 0 16px rgba(255,38,183,.12);
+}
+@media(max-width:1100px){
+  .mainHeader{grid-template-columns:auto 1fr;row-gap:12px}
+  .mainNav{grid-column:1/-1;grid-row:2;justify-content:flex-start;overflow-x:auto;max-width:100%}
+  .mainHeader .accountRefined{grid-column:2;grid-row:1}
+}
+@media(max-width:600px){
+  .mainHeader{gap:9px}
+  .mainHeader .brandLogo{width:112px}
+  .mainNav{gap:2px;padding:4px;border-radius:16px}
+  .mainNav button{min-height:38px;padding:8px 10px;font-size:10px;gap:6px}
+  .mainNav button svg{width:16px;height:16px;flex-basis:16px}
+  .mainHeader .accountRefined>span:nth-child(2){display:none}
+}

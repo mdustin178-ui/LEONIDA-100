@@ -312,14 +312,25 @@ export default function Home() {
       )}
 
       <main className="shell">
-        <header className="top topRefined">
+        <header className="top topRefined mainHeader">
           <div className="brandLockup">
             <img src="/brand/leonida-logo.svg" alt="LEONIDA 100%" className="brandLogo" />
-            <div className="brandCopy">
-              <h1>Dein GTA 6 Completion Tracker</h1>
-              <p>Entdecke Leonida. Finde jeden Ort. Behalte deinen Fortschritt im Blick.</p>
-            </div>
           </div>
+          <nav className="tabs tabsRefined mainNav" aria-label="Hauptnavigation">
+            {([
+              ["karte", "Karte", <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15" /></svg>],
+              ["fundorte", "Fundorte", <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></svg>],
+              ["erkundungen", "Erkundungen", <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m15.8 8.2-2.5 5.1-5.1 2.5 2.5-5.1z" /></svg>],
+              ["fortschritt", "100% Fortschritt", <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m5 10V4m5 16v-7m5 7V7" /></svg>],
+              ["erfolge", "Erfolge", <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a4 4 0 0 0 4 4m9-6h3v2a4 4 0 0 1-4 4" /></svg>],
+              ["konto", "Konto", <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>],
+              ["infos", "Infos", <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-8h.01" /></svg>]
+            ] as [Tab, string, React.ReactNode][]).map(([id, label, icon]) => (
+              <button className={tab === id ? "selected" : ""} onClick={() => setTab(id)} key={id}>
+                {icon}<span>{label}</span>
+              </button>
+            ))}
+          </nav>
           <div className="account accountRefined">
             <span className="liveDot" />
             <span>{user ?? "Gastmodus"}</span>
@@ -346,22 +357,6 @@ export default function Home() {
             <span>abgeschlossene bestätigte Einträge im Katalog</span>
           </div>
         </section>
-
-        <nav className="tabs tabsRefined" aria-label="Hauptnavigation">
-          {([
-            ["karte", "Karte"],
-            ["fundorte", "Fundorte"],
-            ["erkundungen", "Erkundungen"],
-            ["fortschritt", "100% Fortschritt"],
-            ["erfolge", "Erfolge"],
-            ["konto", "Konto"],
-            ["infos", "Infos"]
-          ] as [Tab, string][]).map(([id, label], index) => (
-            <button className={tab === id ? "selected" : ""} onClick={() => setTab(id)} key={id}>
-              <span className="navIndex">0{index + 1}</span>{label}
-            </button>
-          ))}
-        </nav>
 
         {tab === "karte" && (
           <section className="pageSection">

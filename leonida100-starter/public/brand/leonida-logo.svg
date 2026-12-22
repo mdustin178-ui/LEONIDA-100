@@ -13,13 +13,9 @@
  <path d="M405 260C420 188 421 120 400 56c22 50 38 102 37 160 25-64 61-106 115-140-46 39-77 89-92 148 47-49 90-68 147-75-59 17-103 43-141 90-11 13-21 29-29 46z"/>
  <path d="M279 276c13-53 9-91-12-126 28 26 44 61 43 103 28-37 59-58 105-69-41 19-69 45-94 79z"/>
 </g>
-<!-- Mehrschichtige Kontur wie im großen LEONIDA-Intro: Schwarz, helle Außenkante, Pink und Farbverlauf -->
-<text x="500" y="338" text-anchor="middle" font-family="Impact,Arial Black,sans-serif" font-size="170" font-style="italic" font-weight="900" letter-spacing="-8" fill="#060517" stroke="#060517" stroke-width="48" paint-order="stroke" transform="skewX(-6)">LEONIDA</text>
-<text x="500" y="338" text-anchor="middle" font-family="Impact,Arial Black,sans-serif" font-size="170" font-style="italic" font-weight="900" letter-spacing="-8" fill="#060517" stroke="#fff1df" stroke-width="25" paint-order="stroke" transform="skewX(-6)">LEONIDA</text>
-<text x="500" y="326" text-anchor="middle" font-family="Impact,Arial Black,sans-serif" font-size="170" font-style="italic" font-weight="900" letter-spacing="-8" fill="url(#letters)" stroke="#ff4db8" stroke-width="8" paint-order="stroke" transform="skewX(-6)">LEONIDA</text>
+<text x="500" y="338" text-anchor="middle" font-family="Impact,Arial Black,sans-serif" font-size="170" font-style="italic" font-weight="900" letter-spacing="-8" fill="#060517" stroke="#060517" stroke-width="42" paint-order="stroke" transform="skewX(-6)">LEONIDA</text>
+<text x="500" y="326" text-anchor="middle" font-family="Impact,Arial Black,sans-serif" font-size="170" font-style="italic" font-weight="900" letter-spacing="-8" fill="url(#letters)" stroke="#ff5bc8" stroke-width="10" paint-order="stroke" transform="skewX(-6)">LEONIDA</text>
 <path d="M140 362H860L842 382H158z" fill="#ff2ca8" stroke="#10091e" stroke-width="12"/>
-<text x="786" y="455" text-anchor="middle" font-family="Impact,Arial Black,sans-serif" font-size="142" font-style="italic" font-weight="900" fill="#080517" stroke="#080517" stroke-width="42" paint-order="stroke" transform="rotate(-7 786 410)">100%</text>
-<text x="786" y="455" text-anchor="middle" font-family="Impact,Arial Black,sans-serif" font-size="142" font-style="italic" font-weight="900" fill="#080517" stroke="#fff1df" stroke-width="21" paint-order="stroke" transform="rotate(-7 786 410)">100%</text>
-<text x="786" y="455" text-anchor="middle" font-family="Impact,Arial Black,sans-serif" font-size="142" font-style="italic" font-weight="900" fill="url(#hundred)" stroke="#ff4db8" stroke-width="7" paint-order="stroke" transform="rotate(-7 786 410)">100%</text>
+<text x="786" y="455" text-anchor="middle" font-family="Impact,Arial Black,sans-serif" font-size="142" font-style="italic" font-weight="900" fill="url(#hundred)" stroke="#080517" stroke-width="32" paint-order="stroke" transform="rotate(-7 786 410)">100%</text>
 <path d="M560 468Q760 492 940 420" fill="none" stroke="#ff2ca8" stroke-width="17" stroke-linecap="round" filter="url(#glow)"/>
 </svg>
