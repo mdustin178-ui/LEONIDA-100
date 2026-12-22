@@ -864,3 +864,33 @@ body{
 @media(max-width:380px){
   .introProgressTrack{width:42vw;height:8px}
 }
+
+/* Mobile intro: fill the tall phone screen with a soft, matching Miami backdrop */
+@media(max-width:700px){
+  .leonidaIntro{
+    isolation:isolate;
+    overflow:hidden;
+    background:#080713;
+  }
+  .leonidaIntro::before{
+    content:"";
+    position:absolute;
+    z-index:-1;
+    inset:-7%;
+    background-image:url("/brand/leonida-intro.webp");
+    background-size:cover;
+    background-position:center;
+    filter:blur(28px) brightness(.62) saturate(1.2);
+    transform:scale(1.08);
+  }
+  .introFullImage{
+    position:relative;
+    z-index:1;
+    width:100%;
+    height:auto;
+    max-height:100%;
+    object-fit:contain;
+    object-position:center;
+  }
+  .introProgressTrack{z-index:2}
+}
