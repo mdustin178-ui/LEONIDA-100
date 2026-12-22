@@ -697,39 +697,3 @@ body{
 @media(max-width:850px){
   .introProgressTrack{width:38vw;height:9px;bottom:18.2%}
 }
-
-/* Header branding: match the glowing LEONIDA intro wordmark */
-.brandLockup{gap:20px}
-.brandLogo{
-  width:clamp(150px,15vw,205px);
-  filter:
-    drop-shadow(0 0 5px rgba(255,73,190,.82))
-    drop-shadow(0 0 13px rgba(255,35,170,.62))
-    drop-shadow(0 0 25px rgba(255,35,170,.34))
-    drop-shadow(0 7px 16px rgba(0,0,0,.42));
-  animation:leonidaLogoGlow 3.2s ease-in-out infinite alternate;
-  transform-origin:center;
-}
-@keyframes leonidaLogoGlow{
-  from{
-    filter:
-      drop-shadow(0 0 4px rgba(255,73,190,.68))
-      drop-shadow(0 0 10px rgba(255,35,170,.46))
-      drop-shadow(0 0 19px rgba(255,35,170,.24))
-      drop-shadow(0 7px 16px rgba(0,0,0,.42));
-  }
-  to{
-    filter:
-      drop-shadow(0 0 7px rgba(255,112,210,.98))
-      drop-shadow(0 0 18px rgba(255,35,170,.78))
-      drop-shadow(0 0 31px rgba(255,35,170,.44))
-      drop-shadow(0 7px 16px rgba(0,0,0,.42));
-  }
-}
-@media(max-width:850px){
-  .brandLockup{gap:12px}
-  .brandLogo{width:clamp(104px,22vw,142px)}
-}
-@media(prefers-reduced-motion:reduce){
-  .brandLogo{animation:none}
-}
