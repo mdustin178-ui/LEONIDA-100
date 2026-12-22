@@ -573,3 +573,51 @@ body{background:radial-gradient(ellipse at 50% -18%,#46234f 0,transparent 42%),r
   .explorationItemVisual{min-height:116px}
   .explorationEntryAction{grid-column:1}
 }
+
+
+/* Mobile exploration cards — deliberate compact grid, complete artwork, safe page ending */
+.explorationsPage{min-width:0;gap:17px}
+.explorationCategoryGrid{align-items:stretch}
+.explorationCategoryCard{height:100%;min-height:0}
+.explorationCategoryArtwork{height:clamp(132px,15vw,184px);min-height:0;flex:0 0 auto}
+.explorationCategoryImage{object-fit:contain;object-position:center center;padding:0;background:transparent}
+.explorationCategoryInfo{display:flex;flex:1;flex-direction:column;min-width:0}
+.explorationCategoryInfo>p{min-height:2.9em;margin:8px 0 12px}
+.explorationCategoryMeta{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin-top:auto;line-height:1.4}
+.explorationCategoryMeta>span{font-size:9px;line-height:1.4}
+.explorationCategoryMeta strong{font-size:10px}
+.explorationMiniTrack{width:100%;margin-top:10px}
+.explorationsHeading{align-items:flex-start}
+.explorationsHeading>div{min-width:0}
+.explorationsHeading p{max-width:620px}
+.footerRefined{padding-bottom:max(18px,env(safe-area-inset-bottom))}
+@media(max-width:850px){
+  .explorationsPage{padding:16px 13px 22px;gap:16px}
+  .explorationCategoryGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+  .explorationCategoryArtwork{height:clamp(112px,28vw,150px);min-height:0}
+  .explorationCategoryInfo{padding:12px 11px 13px}
+  .explorationCategoryTitle{align-items:flex-start}
+  .explorationCategoryTitle b{font-size:15px;line-height:1.2}
+  .explorationCategoryTitle span{font-size:16px;line-height:1}
+  .explorationCategoryInfo>p{min-height:3.1em;margin:7px 0 10px;font-size:10px;line-height:1.5}
+  .explorationCategoryMeta{gap:4px}
+  .explorationCategoryMeta>span{font-size:9px}
+  .explorationCategoryMeta strong{font-size:10px}
+  .explorationMiniTrack{height:4px;margin-top:9px}
+  .explorationsHeading{gap:12px;flex-direction:column}
+  .explorationsHeading h2{font-size:clamp(29px,7vw,36px)}
+  .explorationsHeading p{font-size:11px}
+  .explorationBackButton{align-self:flex-start}
+  .tabsRefined{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+  .tabsRefined::-webkit-scrollbar{display:none}
+  .footerRefined{margin-bottom:0;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+}
+@media(max-width:390px){
+  .explorationsPage{padding:14px 10px 20px}
+  .explorationCategoryGrid{gap:9px}
+  .explorationCategoryArtwork{height:112px}
+  .explorationCategoryInfo{padding:10px 9px 11px}
+  .explorationCategoryTitle b{font-size:14px}
+  .explorationCategoryInfo>p{font-size:9px;line-height:1.45}
+  .explorationCategoryMeta>span{font-size:8px}
+}
