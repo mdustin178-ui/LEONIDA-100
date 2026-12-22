@@ -142,9 +142,9 @@ check("Flamingo-Konflikt-Einträge ohne Pin (offen)",
   meta.filter(m => ["flamingo-lummox-rocks", "flamingo-leonida-radar-house"].includes(m.id))
     .every(m => m.coordinates.x === null && m.coordinateStatus === "open"));
 check("Attribution CC-BY + GTAVIMap-Credit (Karte+Footer)",
-  mapCore.includes("Open GTA 6 Map (fbritoferreira) — CC BY 4.0") &&
-  mapCore.includes("GTA VI Map Tiles (CC BY 4.0)") &&
-  mapCore.includes("GTA6Help (eigene Daten) — CC BY 4.0") &&
+  mapCore.includes("Open GTA 6 Map by fbritoferreira") &&
+  mapCore.includes("GTA VI Landmarks Data / Map Tiles (CC BY 4.0)") &&
+  mapCore.includes("Map data: GTA6Help") &&
   mapCore.includes("Location data: GTAVIMap by jeanropke") &&
   page.includes("Location data: GTAVIMap by jeanropke"));
 
@@ -210,5 +210,7 @@ check("Blocker2: Lizenzübersicht je Inhalt mit Pins", licenses.includes("be8178
 check("Blocker2: AGPL-Pflichten dokumentiert", licenses.includes("Corresponding Source") && licenses.includes("Änderungsvermerke"));
 check("Blocker3: Netzwerk-Check ohne externe Lade-URLs", networkCheck.ok === true && networkCheck.externalLoadFindings.length === 0);
 check("Blocker3: Netzwerk-Check-Skript vorhanden", read("./network-check.mjs").includes("externalLoadFindings"));
+check("Rechte: GTAVIMap-Terms + Dexo-Ausklammerung dokumentiert", licenses.includes("Wiederverwendung der gesammelten Daten") && licenses.includes("Dexo-Koordinaten als Marker ausgeliefert") && mapCore.includes("Datenwiederverwendung laut GTAVIMap-Terms erlaubt"));
+check("Rechte: Dexo-Einträge ohne Marker-Koordinate", meta.filter(m => (m.coordinateLicense || "").includes("wholesale")).every(m => m.coordinates.x === null));
 console.log(`\n${pass} bestanden, ${fail} fehlgeschlagen`);
 process.exit(fail ? 1 : 0);

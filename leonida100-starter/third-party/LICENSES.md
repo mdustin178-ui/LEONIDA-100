@@ -27,3 +27,26 @@ oder Hotlinks zur Laufzeit.
   dokumentiert (Corresponding Source über das öffentliche Repo).
 - Änderungsvermerke: Analytics-iFrame entfernt, LEONIDA-Navigation und
   Farbpalette ergänzt, Datenbrücke zur LEONIDA-Map-Core-API ergänzt.
+
+## Rechtekette Koordinaten (geprüft 23.12.2026)
+
+- **GTAVIMap (jeanropke):** Die GTAVIMap-Terms erlauben die
+  Wiederverwendung der gesammelten Daten unter Vorbehalt der Rechte der
+  Spieleinhaber; nur die Wiederverwendung/Weiterverbreitung des originalen
+  Quellcodes braucht die Erlaubnis des Autors. LEONIDA übernimmt keinen
+  GTAVIMap-Code, kein Styling, keine Icons und keine Screenshots, nur
+  Positions-/Namensdaten mit Credit „Location data: GTAVIMap by
+  jeanropke“. Belege: GTAVIMap-Terms, zitiert u. a. in den Credits von
+  GTA Town und Save Garage; GTA6Help-Datenlizenzseite
+  (https://gta6help.com/map/data/).
+- **GTA6Help:** Eigene Daten und eigene Felder CC BY 4.0, Credit-Zeile
+  „Map data: GTA6Help (https://gta6help.com/map/data/), CC BY 4.0“.
+  GTAVIMap-/OpenMap-/GTADB-Zeilen werden von GTA6Help nicht relizenziert
+  und behalten ihre Quell-Terms (siehe oben). Screenshots/photoUrl sind
+  Rockstar-Material und werden nicht ausgeliefert.
+- **Dexo (gta6.dexo.gg/terms, Stand 19.12.2026):** Persönliche Nutzung,
+  kein Weiterverkauf als eigene Daten. Die vier Dexo-belegten Einträge
+  haben keine Koordinate im Live-Stand (Position offen), es werden keine
+  Dexo-Koordinaten als Marker ausgeliefert; Dexo diente nur als
+  Provenienz/Cross-Check.
+- **Open GTA 6 Map / GTADB:** CC BY 4.0 mit Attribution wie oben.

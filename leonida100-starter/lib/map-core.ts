@@ -29,11 +29,13 @@ export const MAP_VIEWS: { id: MapViewId; label: string; internalPath: string | n
 ];
 
 export const MAP_ATTRIBUTION = [
-  "Map data: Open GTA 6 Map (fbritoferreira) — CC BY 4.0",
-  "GTA VI Map Tiles (CC BY 4.0) — GTADB / map.gtadb.org",
-  "Location data: GTA6Help (eigene Daten) — CC BY 4.0",
-  "Location data: GTAVIMap by jeanropke",
+  "Map data: GTA6Help (gta6help.com/map/data), CC BY 4.0 — eigene Daten/Felder",
+  "Location data: GTAVIMap by jeanropke (jeanropke.github.io/GTAVIMap) — Datenwiederverwendung laut GTAVIMap-Terms erlaubt, Rechte der Spieleinhaber vorbehalten, kein Code übernommen",
+  "Map data: Open GTA 6 Map by fbritoferreira (github.com/fbritoferreira/gta6), CC BY 4.0",
+  "GTA VI Landmarks Data / Map Tiles (CC BY 4.0) — GTADB (map.gtadb.org)",
+  "Dexo (gta6.dexo.gg) nur als Provenienz/Cross-Check, keine Dexo-Koordinaten als Marker ausgeliefert",
   "Leonida Atlas 0.8.7 — AGPL-3.0-only",
+  "Inoffizielles Fanprojekt, nicht mit Rockstar Games oder Take-Two verbunden",
 ] as const;
 
 /** Tile-Raster der Ingame-Karte (Open GTA 6 Map, self-hosted unter /map). */
