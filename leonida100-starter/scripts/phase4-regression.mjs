@@ -193,5 +193,22 @@ check("Map-Manifest getrackt: Pin + CC BY + 8993 Tiles", trackedManifest.pinnedC
 check("Map-Lizenz getrackt vorhanden", read("../third-party/open-gta6-map/LICENSE.txt").length > 100);
 check("Satellit sauberer Platzhalter mit Lizenzhinweis", mapStudio.includes("Satellitenansicht in Vorbereitung") && mapCore.includes("placeholder: true"));
 check("Atlas/3D nur interner Pfad, kein iFrame", mapCore.includes('"/atlas/index.html"') && !mapStudio.includes("<iframe") && !page.includes("<iframe"));
+
+// --- Blocker-Fixes: Datenbrücke, Lizenzen, Netzwerk-Beleg ---
+const mapCoreRoute = read("../app/api/map-core/route.ts");
+const bridge = read("../public/leonida-bridge.js");
+const atlasIndex = read("../public/atlas/index.html");
+const licenses = read("../third-party/LICENSES.md");
+const networkCheck = JSON.parse(read("../third-party/network-check.json"));
+check("Blocker1: Map-Core-API liefert 403/374-Datenbasis", mapCoreRoute.includes("buildMapEntries") && mapCoreRoute.includes("enrichLocations") && mapCoreRoute.includes("unmapped"));
+check("Blocker1: Bridge lädt eigene /api/map-core, keine externe URL", bridge.includes('fetch("/api/map-core"') && !/https?:\/\//.test(bridge));
+check("Blocker1: Bridge teilt Found-State leonida-progress", bridge.includes('"leonida-progress"') && bridge.includes("data-toggle"));
+check("Blocker1: Bridge in Atlas/3D eingebunden", atlasIndex.includes("/leonida-bridge.js") && prepareAtlas.includes("leonida-bridge"));
+check("Blocker1: Handoff aus Map Studio an Atlas/3D", mapStudio.includes("leonida-map-core-handoff") && mapStudio.includes("mappedCount: stats.mappedCount"));
+check("Blocker1: Suche/Filter in Bridge", bridge.includes("data-role='search'") && bridge.includes("entries.filter"));
+check("Blocker2: Lizenzübersicht je Inhalt mit Pins", licenses.includes("be817862") && licenses.includes("1929fd5b") && licenses.includes("AGPL-3.0") && licenses.includes("GTAVIMap by jeanropke") && licenses.includes("Dexo"));
+check("Blocker2: AGPL-Pflichten dokumentiert", licenses.includes("Corresponding Source") && licenses.includes("Änderungsvermerke"));
+check("Blocker3: Netzwerk-Check ohne externe Lade-URLs", networkCheck.ok === true && networkCheck.externalLoadFindings.length === 0);
+check("Blocker3: Netzwerk-Check-Skript vorhanden", read("./network-check.mjs").includes("externalLoadFindings"));
 console.log(`\n${pass} bestanden, ${fail} fehlgeschlagen`);
 process.exit(fail ? 1 : 0);

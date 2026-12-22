@@ -668,6 +668,13 @@ export default function LeonidaMapStudio({
             className={view === mapView.id ? "active" : ""}
             onClick={() => {
               if (mapView.internalPath) {
+                try {
+                  localStorage.setItem("leonida-map-core-handoff", JSON.stringify({
+                    view: mapView.id, catalogCount: stats.catalogCount,
+                    mappedCount: stats.mappedCount, goalCount: stats.goalCount,
+                    foundStorageKey: "leonida-progress", at: new Date().toISOString(),
+                  }));
+                } catch { /* Handoff ist nur ein Beleg, kein Blocker. */ }
                 window.location.assign(mapView.internalPath);
                 return;
               }
