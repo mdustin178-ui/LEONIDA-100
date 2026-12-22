@@ -192,12 +192,22 @@ async function main() {
   await run("npx", ["--yes", "pnpm@10", "run", "build"], SOURCE);
 
   await cp(DIST, OUTPUT, { recursive: true });
+  // Harte Regel: alles intern. Die optionale Analytics-Seite des Atlas
+  // (externes Google-Tag-Skript) wird nicht mit ausgeliefert.
+  await rm(join(OUTPUT, "analytics.html"), { force: true });
+  await rm(join(OUTPUT, "analytics-bootstrap.js"), { force: true });
   await cp(join(SOURCE, "LICENSE"), join(OUTPUT, "LICENSE"));
   await cp(join(SOURCE, "NOTICE"), join(OUTPUT, "NOTICE"));
   await cp(join(SOURCE, "THIRD_PARTY_LICENSES.md"), join(OUTPUT, "THIRD_PARTY_LICENSES.md"));
 
-  const html = await readFile(join(OUTPUT, "index.html"), "utf8");
+  let html = await readFile(join(OUTPUT, "index.html"), "utf8");
   if (!html.includes("/atlas/assets/")) throw new Error("Atlas build did not produce expected same-origin asset URLs.");
+  // Map-Core-Datenbrücke: Atlas 2D/3D erhalten dieselbe LEONIDA-Datenbasis
+  // (403/374/Found-State) von der eigenen Domain, siehe public/leonida-bridge.js.
+  if (!html.includes("leonida-bridge")) {
+    html = html.replace("</body>", '<script src="/leonida-bridge.js" defer></script></body>');
+    await writeFile(join(OUTPUT, "index.html"), html);
+  }
   console.log("[LEONIDA] Atlas built into public/atlas. Runtime map files ship from this domain.");
   await rm(WORK, { recursive: true, force: true });
 }

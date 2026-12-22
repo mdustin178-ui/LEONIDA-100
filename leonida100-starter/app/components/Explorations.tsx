@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { LocationEntry } from "../../data/locations";
+import { warningLabel, coordinateLabel, categoryProgress, FLAMINGO_CONFLICT_IDS, FLAMINGO_CONFLICT_NOTE, type EnrichedLocation } from "../../lib/location-adapter";
 import { supabase } from "../../lib/supabase";
 
 type ExplorationCategory = {
@@ -54,7 +55,7 @@ type MapEntry = {
 };
 
 type Props = {
-  locations: LocationEntry[];
+  locations: EnrichedLocation[];
   found: Record<string, boolean>;
   onToggle: (id: string) => void;
   onShowOnMap: (entry: MapEntry) => void;
@@ -158,33 +159,25 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap, 
     });
   }, [entries, query, filter, found]);
 
-  function categoryCount(category: ExplorationCategory) {
-    if (category.displayGoal) return category.displayGoal;
-    if (category.goal) return category.goal;
-    if (category.id === "sammlung") {
-      const regularItems = locations.filter(entry => category.sourceCategories.includes(entry.category) && entry.category !== "cocaine-flamingos").length;
-      const communityCount = communityEntries.filter(entry => entry.category === category.id && entry.status === "verified").length;
-      return regularItems + 100 + communityCount;
-    }
-    const curatedCount = locations.filter(entry => category.sourceCategories.includes(entry.category)).length;
-    const communityCount = communityEntries.filter(entry => entry.category === category.id && entry.status === "verified").length;
-    return curatedCount + communityCount;
-  }
-
-  function categoryFound(category: ExplorationCategory) {
+  // Einheitlicher Kategorie-Fortschritt: eligible-Semantik inkl.
+  // Any-100-Deckel (WAiNK/Flamingos je min(gefunden, 100)); displayGoal ist
+  // eine separate Anzeige (30/100/50/60/70/25/80, unverändert) und wird für
+  // alle Kategorien gleich gedeckelt. Community-Funde getrennt gezählt
+  // (Regel: location-adapter.ts).
+  function progressFor(category: ExplorationCategory) {
     const curated = locations.filter(entry => category.sourceCategories.includes(entry.category));
     const verifiedCommunity = communityEntries
       .filter(entry => entry.category === category.id && entry.status === "verified")
-      .map(entry => ({ id: entry.id }));
-    if (category.id === "sammlung") {
-      const regular = curated.filter(entry => entry.category !== "cocaine-flamingos");
-      const flamingos = curated.filter(entry => entry.category === "cocaine-flamingos");
-      const regularFound = regular.filter(entry => found[entry.id]).length;
-      const flamingoFound = Math.min(flamingos.filter(entry => found[entry.id]).length, 100);
-      return regularFound + flamingoFound + verifiedCommunity.filter(entry => found[entry.id]).length;
-    }
-    const foundCount = [...curated, ...verifiedCommunity].filter(entry => found[entry.id]).length;
-    return category.displayGoal ? Math.min(foundCount, category.displayGoal) : category.goal ? Math.min(foundCount, category.goal) : foundCount;
+      .map(entry => ({ id: entry.id, category: entry.category }));
+    return categoryProgress(curated, found, category.displayGoal ?? category.goal, verifiedCommunity);
+  }
+
+  function categoryCount(category: ExplorationCategory) {
+    return progressFor(category).displayGoal;
+  }
+
+  function categoryFound(category: ExplorationCategory) {
+    return progressFor(category).displayFound;
   }
 
   async function submitSuggestion(event: FormEvent<HTMLFormElement>) {
@@ -288,11 +281,7 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap, 
           <div className="explorationListToolbar">
             <div className="explorationListCount">
               <b>{entries.length} {selectedCategory.goal ? "Scans gelistet" : "Einträge"}</b>
-              <span>{selectedCategory.goal
-                ? `${Math.min(entries.filter(entry => found[entry.id]).length, selectedCategory.goal)} / ${selectedCategory.goal} für 100% · ${entries.filter(entry => found[entry.id]).length} insgesamt gefunden`
-                : selectedCategory.id === "sammlung"
-                  ? `${entries.filter(entry => entry.category !== "cocaine-flamingos" && found[entry.id]).length} normale Sammlungsfunde + ${Math.min(entries.filter(entry => entry.category === "cocaine-flamingos" && found[entry.id]).length, 100)} / 100 Flamingos für 100%`
-                  : `${entries.filter(entry => found[entry.id]).length} davon gefunden · inklusive Community-Hinweisen`}</span>
+              <span>{(() => { const progress = progressFor(selectedCategory); return `${progress.countingFound} zählende Funde für 100% · ${progress.foundTotal} insgesamt gefunden${progress.communityCount > 0 ? ` · davon ${progress.communityFound} Community-Funde (getrennt gezählt)` : ""} · Anzeigeziel ${progress.displayGoal}`; })()}</span>
             </div>
             <div className="explorationFilters">
               <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Kategorie durchsuchen …" aria-label="Kategorie durchsuchen" />
@@ -361,6 +350,15 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap, 
                           {found[entry.id] ? "✓ Gefunden" : "Noch offen"}
                         </span>
                       </div>
+                      {"meta" in entry && warningLabel(entry.meta) && (
+                        <span className="communityPendingTag">{warningLabel(entry.meta)}</span>
+                      )}
+                      {"meta" in entry && coordinateLabel(entry.meta) && (
+                        <span className="communityPendingTag">{coordinateLabel(entry.meta)}</span>
+                      )}
+                      {(FLAMINGO_CONFLICT_IDS as readonly string[]).includes(entry.id) && (
+                        <span className="communityPendingTag">{FLAMINGO_CONFLICT_NOTE}</span>
+                      )}
                       {entry.status === "community" && (entry as LocationEntry & { communityStatus?: string }).communityStatus !== "pending" && (
                         <span className="communityPendingTag">COMMUNITY-GUIDE · NOCH NICHT INGAME GEPRÜFT</span>
                       )}
@@ -376,10 +374,10 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap, 
                       )}
                       {exactMapPoint ? (
                         <button className="explorationMapButton" onClick={() => onShowOnMap(entry)}>
-                          ◎ Auf Karte anzeigen {mapRadius ? "· Fundgebiet" : "· Exakter Fundort"}
+                          ◎ Auf Karte anzeigen {entry.mapPrecision === "area" || mapRadius ? "· Fundgebiet (area)" : "· Exakter Pin (exact)"}
                         </button>
                       ) : (
-                        <div className="explorationMapPending">Kartenposition noch nicht verlässlich hinterlegt – kein erfundener Marker.</div>
+                        <div className="explorationMapPending">Position offen – keine belegte Koordinate, kein erfundener Marker.</div>
                       )}
                     </div>
                     <div className="explorationEntryAction">

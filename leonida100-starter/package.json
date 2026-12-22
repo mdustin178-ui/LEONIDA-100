@@ -4,11 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "predev": "npm run prepare:atlas",
+    "predev": "npm run prepare:atlas && npm run prepare:map",
     "prepare:atlas": "node scripts/prepare-atlas.mjs",
-    "prebuild": "npm run prepare:atlas",
+    "prebuild": "npm run prepare:atlas && npm run prepare:map",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "prepare:map": "node scripts/prepare-map.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",

@@ -1,8 +1,27 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import type { EnrichedLocation } from "../../lib/location-adapter";
+import {
+  buildMapEntries,
+  clusterCellSizeForZoom,
+  clusterMapEntries,
+  filterMapEntries,
+  ingameTileUrl,
+  MAP_ATTRIBUTION,
+  MAP_DEFAULT_CENTER,
+  MAP_DEFAULT_ZOOM,
+  MAP_MAX_NATIVE_ZOOM,
+  MAP_TILE_SIZE,
+  MAP_VIEWS,
+  MAP_WORLD_SIZE,
+  MAP_WORLD_ZERO,
+  INGAME_RANGES,
+  type MapEntry,
+  type MapFilter,
+} from "../../lib/map-core";
 
-type MapView = "ingame" | "satellite";
+type MapView = "ingame" | "gtav" | "satellite";
 type MapPoint = { x: number; y: number };
 export type MapFocusTarget = { id: string; name: string; x: number; y: number; radius?: number | null; precision?: "exact" | "area" };
 type MapMarker = MapPoint & {
@@ -17,108 +36,51 @@ type TileRecord = {
   status: "loading" | "loaded" | "failed";
 };
 
-type GtadbLandmark = {
-  id: string;
-  name: string;
-  color: string;
-  igCoordinates: [number, number];
-};
-
-type GtadbMapInstance = {
-  element: HTMLDivElement;
-  show: () => void;
-  hide: () => void;
-  set: (values: Record<string, unknown>) => void;
-  addEventListener: (type: string, callback: (event: CustomEvent) => void) => void;
-};
-
-declare global {
-  interface Window {
-    gtadb?: {
-      Map3D?: (options: Record<string, unknown>) => GtadbMapInstance;
-    };
-  }
-}
+type HitTarget = { x: number; y: number; r: number; entryIds: string[]; center: MapPoint };
 
 const MAP_STORAGE_KEY = "leonida-custom-map-markers-v1";
-const ZERO = 16384;
-const MAP_SIZE = 32768;
-const TILE_SIZE = 256;
-
-const INGAME_RANGES: Record<number, [number, number, number, number]> = {
-  0: [0, 0, 3, 3],
-  1: [1, 1, 6, 6],
-  2: [2, 2, 12, 12],
-  3: [5, 5, 25, 24],
-  4: [10, 10, 51, 49],
-  5: [20, 20, 103, 99]
-};
-
-let gtadbScriptPromise: Promise<void> | null = null;
-
-function loadGtadbRenderer(): Promise<void> {
-  if (typeof window === "undefined") return Promise.reject(new Error("Browser not available"));
-  if (window.gtadb?.Map3D) return Promise.resolve();
-  if (gtadbScriptPromise) return gtadbScriptPromise;
-
-  gtadbScriptPromise = new Promise((resolve, reject) => {
-    if (!document.querySelector('link[data-gtadb-map-css="true"]')) {
-      const css = document.createElement("link");
-      css.rel = "stylesheet";
-      css.href = "/vendor/gtadb/maps3d.css";
-      css.dataset.gtadbMapCss = "true";
-      document.head.appendChild(css);
-    }
-
-    const existing = document.querySelector<HTMLScriptElement>('script[data-gtadb-map-js="true"]');
-    if (existing) {
-      existing.addEventListener("load", () => resolve(), { once: true });
-      existing.addEventListener("error", () => reject(new Error("3D-Kartenrenderer konnte nicht geladen werden.")), { once: true });
-      return;
-    }
-
-    const script = document.createElement("script");
-    script.src = "/vendor/gtadb/maps3d.js";
-    script.async = true;
-    script.dataset.gtadbMapJs = "true";
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error("3D-Kartenrenderer konnte nicht geladen werden."));
-    document.body.appendChild(script);
-  });
-
-  return gtadbScriptPromise;
-}
-
-function markersForGtadb(markers: MapMarker[]): GtadbLandmark[] {
-  return markers.map(marker => ({
-    id: marker.id,
-    name: marker.name,
-    color: marker.color,
-    igCoordinates: [marker.x, marker.y]
-  }));
-}
 
 function MapCanvas({
-  view,
+  style,
+  entries,
   markers,
   placingMarker,
   onPlaceMarker,
-  focusTarget
+  focusTarget,
+  selectedId,
+  onSelectEntry,
+  controlsRef,
 }: {
-  view: "ingame";
+  style: "ingame" | "gtav";
+  entries: MapEntry[];
   markers: MapMarker[];
   placingMarker: boolean;
   onPlaceMarker: (point: MapPoint) => void;
   focusTarget: MapFocusTarget | null;
+  selectedId: string | null;
+  onSelectEntry: (entry: MapEntry | null) => void;
+  controlsRef: React.MutableRefObject<{
+    zoomBy: (delta: number) => void;
+    reset: () => void;
+    centerOn: (point: MapPoint, zoom?: number) => void;
+  } | null>;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const entriesRef = useRef(entries);
   const markerRef = useRef(markers);
   const placingRef = useRef(placingMarker);
   const onPlaceRef = useRef(onPlaceMarker);
+  const onSelectRef = useRef(onSelectEntry);
+  const selectedRef = useRef(selectedId);
+  const styleRef = useRef(style);
 
+  useEffect(() => { entriesRef.current = entries; }, [entries]);
   useEffect(() => { markerRef.current = markers; }, [markers]);
   useEffect(() => { placingRef.current = placingMarker; }, [placingMarker]);
   useEffect(() => { onPlaceRef.current = onPlaceMarker; }, [onPlaceMarker]);
+  useEffect(() => { onSelectRef.current = onSelectEntry; }, [onSelectEntry]);
+  useEffect(() => { selectedRef.current = selectedId; }, [selectedId]);
+  useEffect(() => { styleRef.current = style; }, [style]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -126,24 +88,21 @@ function MapCanvas({
     if (!canvas || !context) return;
     const mapCanvas: HTMLCanvasElement = canvas;
 
-    const ranges = INGAME_RANGES;
-    const maxNativeZoom = 5;
     const tileCache = new Map<string, TileRecord>();
+    const hitTargets: HitTarget[] = [];
     let width = 1;
     let height = 1;
-    let dpr = 1;
     let raf = 0;
-    let pointerDown = false;
+    const map = {
+      centerX: focusTarget?.x ?? MAP_DEFAULT_CENTER.x,
+      centerY: focusTarget?.y ?? MAP_DEFAULT_CENTER.y,
+      zoom: focusTarget ? 3.15 : MAP_DEFAULT_ZOOM,
+    };
+    const pointers = new Map<number, { x: number; y: number }>();
     let moved = false;
-    let startX = 0;
-    let startY = 0;
-    let lastX = 0;
-    let lastY = 0;
-    let pointerId: number | null = null;
-    const map = { centerX: focusTarget?.x ?? 0, centerY: focusTarget?.y ?? 0, zoom: focusTarget ? 3.15 : 0.55 };
-
-    const tileUrl = (z: number, x: number, y: number) =>
-      `/api/map/ingame/day/${z}/${z},${y},${x}.webp`;
+    let downX = 0;
+    let downY = 0;
+    let pinchDistance = 0;
 
     const getTile = (z: number, x: number, y: number): TileRecord => {
       const key = `${z}/${x}/${y}`;
@@ -152,27 +111,30 @@ function MapCanvas({
       const image = new Image();
       const record: TileRecord = { image, status: "loading" };
       tileCache.set(key, record);
-      image.onload = () => {
-        record.status = "loaded";
-        scheduleDraw();
-      };
-      image.onerror = () => {
-        record.status = "failed";
-        scheduleDraw();
-      };
+      image.onload = () => { record.status = "loaded"; scheduleDraw(); };
+      image.onerror = () => { record.status = "failed"; scheduleDraw(); };
       image.decoding = "async";
-      image.src = tileUrl(z, x, y);
+      // Self-hosted auf der eigenen Domain, kein externer Tile-Server.
+      image.src = ingameTileUrl(z, x, y);
       return record;
     };
 
-    const worldScale = () => 1024 * Math.pow(2, map.zoom) / MAP_SIZE;
+    const worldScale = () => 1024 * Math.pow(2, map.zoom) / MAP_WORLD_SIZE;
+    const worldToScreen = (point: MapPoint): MapPoint => {
+      const scale = worldScale();
+      return {
+        x: width / 2 + (point.x - map.centerX) * scale,
+        y: height / 2 - (point.y - map.centerY) * scale,
+      };
+    };
     const screenToWorld = (screenX: number, screenY: number): MapPoint => {
       const scale = worldScale();
       return {
         x: (screenX - width / 2) / scale + map.centerX,
-        y: map.centerY - (screenY - height / 2) / scale
+        y: map.centerY - (screenY - height / 2) / scale,
       };
     };
+    const clampZoom = (zoom: number) => Math.max(0, Math.min(MAP_MAX_NATIVE_ZOOM, zoom));
 
     function drawFallback(z: number, x: number, y: number, dx: number, dy: number, size: number) {
       if (z <= 0) return;
@@ -187,11 +149,11 @@ function MapCanvas({
       context!.drawImage(parent.image, sx, sy, sw, sh, dx, dy, size, size);
     }
 
-    function drawMarkers() {
-      const scale = worldScale();
+    function drawEntryMarkers() {
+      hitTargets.length = 0;
       if (focusTarget) {
-        const x = width / 2;
-        const y = height / 2;
+        const { x, y } = worldToScreen(focusTarget);
+        const scale = worldScale();
         const areaRadius = focusTarget.radius && focusTarget.radius > 0
           ? Math.max(26, focusTarget.radius * scale)
           : 26;
@@ -226,11 +188,76 @@ function MapCanvas({
         context!.restore();
         return;
       }
-      for (const marker of markerRef.current) {
-        const x = width / 2 + (marker.x - map.centerX) * scale;
-        const y = height / 2 - (marker.y - map.centerY) * scale;
-        if (x < -120 || x > width + 120 || y < -90 || y > height + 90) continue;
 
+      const clusters = clusterMapEntries(entriesRef.current, clusterCellSizeForZoom(map.zoom));
+      for (const cluster of clusters) {
+        const { x, y } = worldToScreen(cluster);
+        if (x < -80 || x > width + 80 || y < -80 || y > height + 80) continue;
+        context!.save();
+        if (cluster.count > 1) {
+          const r = Math.min(24, 13 + Math.sqrt(cluster.count) * 2.2);
+          hitTargets.push({ x, y, r: r + 6, entryIds: cluster.entries.map(e => e.id), center: { x: cluster.x, y: cluster.y } });
+          context!.shadowColor = "#000a";
+          context!.shadowBlur = 10;
+          context!.fillStyle = cluster.foundCount === cluster.count ? "#1d7a5f" : "#8e2a63";
+          context!.beginPath();
+          context!.arc(x, y, r, 0, Math.PI * 2);
+          context!.fill();
+          context!.lineWidth = 2;
+          context!.strokeStyle = cluster.warningCount > 0 ? "#ffb84d" : "#ffd7ec";
+          context!.stroke();
+          context!.shadowBlur = 0;
+          context!.fillStyle = "#fff";
+          context!.font = "800 12px Inter, Arial, sans-serif";
+          context!.textAlign = "center";
+          context!.fillText(String(cluster.count), x, y + 4);
+        } else {
+          const entry = cluster.entries[0];
+          const selected = entry.id === selectedRef.current;
+          hitTargets.push({ x, y, r: 16, entryIds: [entry.id], center: { x: entry.x, y: entry.y } });
+          if (entry.precision === "area" && entry.radius) {
+            const areaRadius = Math.max(18, entry.radius * worldScale());
+            context!.fillStyle = "rgba(255, 88, 173, 0.14)";
+            context!.strokeStyle = "rgba(255, 117, 197, 0.75)";
+            context!.lineWidth = 2;
+            context!.beginPath();
+            context!.arc(x, y, areaRadius, 0, Math.PI * 2);
+            context!.fill();
+            context!.stroke();
+          }
+          context!.shadowColor = "#000b";
+          context!.shadowBlur = 8;
+          context!.fillStyle = entry.found ? "#2fbf8f" : entry.countsTowardGoal ? "#ff4fa3" : "#8b93a7";
+          context!.beginPath();
+          context!.arc(x, y, selected ? 10 : 7, 0, Math.PI * 2);
+          context!.fill();
+          context!.lineWidth = selected ? 3 : 2;
+          context!.strokeStyle = entry.warning ? "#ffb84d" : "#fff";
+          context!.stroke();
+          context!.shadowBlur = 0;
+          if (entry.found) {
+            context!.fillStyle = "#fff";
+            context!.font = "800 9px Inter, Arial, sans-serif";
+            context!.textAlign = "center";
+            context!.fillText("✓", x, y + 3);
+          }
+          if (map.zoom >= 2.2 || selected) {
+            context!.font = "700 11px Inter, Arial, sans-serif";
+            const label = entry.title.length > 34 ? `${entry.title.slice(0, 33)}…` : entry.title;
+            const textWidth = context!.measureText(label).width;
+            context!.fillStyle = "rgba(8, 11, 19, 0.82)";
+            context!.fillRect(x + 12, y - 11, textWidth + 12, 22);
+            context!.fillStyle = "#fff";
+            context!.textAlign = "left";
+            context!.fillText(label, x + 18, y + 4);
+          }
+        }
+        context!.restore();
+      }
+
+      for (const marker of markerRef.current) {
+        const { x, y } = worldToScreen(marker);
+        if (x < -120 || x > width + 120 || y < -90 || y > height + 90) continue;
         context!.save();
         context!.shadowColor = "#000b";
         context!.shadowBlur = 10;
@@ -247,6 +274,7 @@ function MapCanvas({
         context!.fillStyle = "rgba(8, 11, 19, 0.82)";
         context!.fillRect(x + 12, y - 11, textWidth + 12, 22);
         context!.fillStyle = "#fff";
+        context!.textAlign = "left";
         context!.fillText(marker.name, x + 18, y + 4);
         context!.restore();
       }
@@ -257,7 +285,7 @@ function MapCanvas({
       const rect = mapCanvas.getBoundingClientRect();
       width = Math.max(1, rect.width);
       height = Math.max(1, rect.height);
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
       const pixelWidth = Math.max(1, Math.floor(width * dpr));
       const pixelHeight = Math.max(1, Math.floor(height * dpr));
       if (mapCanvas.width !== pixelWidth || mapCanvas.height !== pixelHeight) {
@@ -266,19 +294,19 @@ function MapCanvas({
       }
       context!.setTransform(dpr, 0, 0, dpr, 0, 0);
       context!.clearRect(0, 0, width, height);
-      context!.fillStyle = "#101924";
+      const gtav = styleRef.current === "gtav";
+      context!.fillStyle = gtav ? "#cfc7ab" : "#101924";
       context!.fillRect(0, 0, width, height);
 
-      const z = Math.max(0, Math.min(maxNativeZoom, Math.floor(map.zoom)));
+      const z = Math.max(0, Math.min(MAP_MAX_NATIVE_ZOOM, Math.floor(map.zoom)));
       const scale = Math.pow(2, map.zoom - z);
-      const drawSize = TILE_SIZE * scale;
-      const baseScale = 1024 * Math.pow(2, z) / MAP_SIZE;
-      const centerPixelX = (map.centerX + ZERO) * baseScale;
-      const centerPixelY = (ZERO - map.centerY) * baseScale;
+      const drawSize = MAP_TILE_SIZE * scale;
+      const baseScale = 1024 * Math.pow(2, z) / MAP_WORLD_SIZE;
+      const centerPixelX = (map.centerX + MAP_WORLD_ZERO) * baseScale;
+      const centerPixelY = (MAP_WORLD_ZERO - map.centerY) * baseScale;
       const offsetX = width / 2 - centerPixelX * scale;
       const offsetY = height / 2 - centerPixelY * scale;
-      const [x0, y0, x1, y1] = ranges[z];
-
+      const [x0, y0, x1, y1] = INGAME_RANGES[z];
       const minX = Math.max(x0, Math.floor((0 - offsetX) / drawSize));
       const maxX = Math.min(x1, Math.ceil((width - offsetX) / drawSize) - 1);
       const minY = Math.max(y0, Math.floor((0 - offsetY) / drawSize));
@@ -286,6 +314,12 @@ function MapCanvas({
 
       let loadedVisibleTiles = 0;
       let failedVisibleTiles = 0;
+      context!.save();
+      if (gtav) {
+        // Eigener GTA-V-Style auf denselben internen Tiles: reduzierte,
+        // helle Kartenfarben statt fremder Tile-Quelle.
+        context!.filter = "sepia(0.55) saturate(0.35) contrast(1.05) brightness(1.1)";
+      }
       for (let y = minY; y <= maxY; y++) {
         for (let x = minX; x <= maxX; x++) {
           const dx = offsetX + x * drawSize;
@@ -300,10 +334,11 @@ function MapCanvas({
           }
         }
       }
+      context!.restore();
 
       if (loadedVisibleTiles === 0) {
         const label = failedVisibleTiles > 0
-          ? "Kartendaten vorübergehend nicht erreichbar"
+          ? "Kartendaten auf dieser Domain nicht gefunden"
           : "Leonida-Karte wird geladen …";
         context!.save();
         context!.fillStyle = "rgba(6, 11, 19, 0.78)";
@@ -315,7 +350,7 @@ function MapCanvas({
         context!.restore();
       }
 
-      drawMarkers();
+      drawEntryMarkers();
 
       if (placingRef.current) {
         context!.save();
@@ -323,6 +358,7 @@ function MapCanvas({
         context!.fillRect(16, 16, 255, 34);
         context!.fillStyle = "#82f0e2";
         context!.font = "700 12px Inter, Arial, sans-serif";
+        context!.textAlign = "left";
         context!.fillText("KLICKE AUF DIE KARTE, UM EINEN MARKER ZU SETZEN", 27, 38);
         context!.restore();
       }
@@ -332,52 +368,99 @@ function MapCanvas({
       if (!raf) raf = requestAnimationFrame(draw);
     }
 
-    function resize() {
-      scheduleDraw();
-    }
+    controlsRef.current = {
+      zoomBy: (delta: number) => {
+        map.zoom = clampZoom(map.zoom + delta);
+        scheduleDraw();
+      },
+      reset: () => {
+        map.centerX = MAP_DEFAULT_CENTER.x;
+        map.centerY = MAP_DEFAULT_CENTER.y;
+        map.zoom = MAP_DEFAULT_ZOOM;
+        scheduleDraw();
+      },
+      centerOn: (point: MapPoint, zoom?: number) => {
+        map.centerX = point.x;
+        map.centerY = point.y;
+        if (zoom !== undefined) map.zoom = clampZoom(zoom);
+        scheduleDraw();
+      },
+    };
 
     function onPointerDown(event: PointerEvent) {
-      if (event.button !== 0 || placingRef.current) return;
-      pointerDown = true;
-      moved = false;
-      pointerId = event.pointerId;
-      startX = lastX = event.clientX;
-      startY = lastY = event.clientY;
+      if (event.button !== 0 && event.pointerType === "mouse") return;
       mapCanvas.setPointerCapture(event.pointerId);
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pointers.size === 1) {
+        moved = false;
+        downX = event.clientX;
+        downY = event.clientY;
+      }
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        pinchDistance = Math.hypot(a.x - b.x, a.y - b.y);
+        moved = true;
+      }
     }
 
     function onPointerMove(event: PointerEvent) {
-      if (!pointerDown || pointerId !== event.pointerId) return;
-      const dx = event.clientX - lastX;
-      const dy = event.clientY - lastY;
-      if (Math.hypot(event.clientX - startX, event.clientY - startY) > 3) moved = true;
+      const previous = pointers.get(event.pointerId);
+      if (!previous) return;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        const distance = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinchDistance > 0 && distance > 0) {
+          map.zoom = clampZoom(map.zoom + Math.log2(distance / pinchDistance));
+        }
+        pinchDistance = distance;
+        moved = true;
+        scheduleDraw();
+        return;
+      }
+      if (placingRef.current) return;
+      const dx = event.clientX - previous.x;
+      const dy = event.clientY - previous.y;
+      if (Math.hypot(event.clientX - downX, event.clientY - downY) > 4) moved = true;
       if (moved) {
         const scale = worldScale();
         map.centerX -= dx / scale;
         map.centerY += dy / scale;
-        lastX = event.clientX;
-        lastY = event.clientY;
         scheduleDraw();
       }
     }
 
     function onPointerUp(event: PointerEvent) {
+      const wasPinching = pointers.size > 1;
+      pointers.delete(event.pointerId);
+      if (wasPinching || moved) return;
+      const rect = mapCanvas.getBoundingClientRect();
+      const px = event.clientX - rect.left;
+      const py = event.clientY - rect.top;
       if (placingRef.current) {
-        const rect = mapCanvas.getBoundingClientRect();
-        const point = screenToWorld(event.clientX - rect.left, event.clientY - rect.top);
-        onPlaceRef.current(point);
+        onPlaceRef.current(screenToWorld(px, py));
         scheduleDraw();
         return;
       }
-      if (!pointerDown || pointerId !== event.pointerId) return;
-      pointerDown = false;
-      pointerId = null;
+      const hit = [...hitTargets].reverse().find(target => Math.hypot(target.x - px, target.y - py) <= target.r);
+      if (!hit) {
+        onSelectRef.current(null);
+        return;
+      }
+      if (hit.entryIds.length > 1) {
+        map.centerX = hit.center.x;
+        map.centerY = hit.center.y;
+        map.zoom = clampZoom(map.zoom + 1);
+        scheduleDraw();
+        return;
+      }
+      const entry = entriesRef.current.find(candidate => candidate.id === hit.entryIds[0]) ?? null;
+      onSelectRef.current(entry);
+      scheduleDraw();
     }
 
     function onPointerCancel(event: PointerEvent) {
-      if (pointerId !== event.pointerId) return;
-      pointerDown = false;
-      pointerId = null;
+      pointers.delete(event.pointerId);
     }
 
     function onWheel(event: WheelEvent) {
@@ -386,7 +469,7 @@ function MapCanvas({
       const px = event.clientX - rect.left;
       const py = event.clientY - rect.top;
       const before = screenToWorld(px, py);
-      const nextZoom = Math.max(0, Math.min(maxNativeZoom, map.zoom - event.deltaY * 0.0015));
+      const nextZoom = clampZoom(map.zoom - event.deltaY * 0.0015);
       if (Math.abs(nextZoom - map.zoom) < 0.0001) return;
       map.zoom = nextZoom;
       const scale = worldScale();
@@ -401,14 +484,14 @@ function MapCanvas({
     mapCanvas.addEventListener("pointercancel", onPointerCancel);
     mapCanvas.addEventListener("wheel", onWheel, { passive: false });
     mapCanvas.addEventListener("contextmenu", event => event.preventDefault());
-    window.addEventListener("resize", resize);
-    const observer = new ResizeObserver(resize);
+    window.addEventListener("resize", scheduleDraw);
+    const observer = new ResizeObserver(scheduleDraw);
     observer.observe(mapCanvas);
     draw();
 
     return () => {
       observer.disconnect();
-      window.removeEventListener("resize", resize);
+      window.removeEventListener("resize", scheduleDraw);
       mapCanvas.removeEventListener("pointerdown", onPointerDown);
       mapCanvas.removeEventListener("pointermove", onPointerMove);
       mapCanvas.removeEventListener("pointerup", onPointerUp);
@@ -417,7 +500,8 @@ function MapCanvas({
       tileCache.clear();
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [view, focusTarget?.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusTarget?.id]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -425,7 +509,7 @@ function MapCanvas({
     canvas.style.cursor = placingMarker ? "crosshair" : "grab";
   }, [placingMarker]);
 
-  return <canvas ref={canvasRef} className="leonidaMapCanvas" aria-label="GTA VI Ingame-Karte" />;
+  return <canvas ref={canvasRef} className="leonidaMapCanvas" aria-label="GTA VI Ingame-Karte mit Fundorten" />;
 }
 
 function SatellitePending() {
@@ -443,7 +527,19 @@ function SatellitePending() {
   );
 }
 
-export default function LeonidaMapStudio({ focusTarget, onClearFocus }: { focusTarget: MapFocusTarget | null; onClearFocus: () => void }) {
+export default function LeonidaMapStudio({
+  locations,
+  found,
+  onToggleFound,
+  focusTarget,
+  onClearFocus,
+}: {
+  locations: EnrichedLocation[];
+  found: Record<string, boolean>;
+  onToggleFound: (id: string) => void;
+  focusTarget: MapFocusTarget | null;
+  onClearFocus: () => void;
+}) {
   const [view, setView] = useState<MapView>("ingame");
   const [markers, setMarkers] = useState<MapMarker[]>([]);
   const [markersReady, setMarkersReady] = useState(false);
@@ -451,7 +547,26 @@ export default function LeonidaMapStudio({ focusTarget, onClearFocus }: { focusT
   const [draftPoint, setDraftPoint] = useState<MapPoint | null>(null);
   const [draftName, setDraftName] = useState("");
   const [mapError, setMapError] = useState<string | null>(null);
-  const [showMarkers, setShowMarkers] = useState(true);
+  const [showOwnMarkers, setShowOwnMarkers] = useState(true);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<MapFilter>("all");
+  const [selected, setSelected] = useState<MapEntry | null>(null);
+  const controlsRef = useRef<{
+    zoomBy: (delta: number) => void;
+    reset: () => void;
+    centerOn: (point: MapPoint, zoom?: number) => void;
+  } | null>(null);
+
+  const { entries, stats } = useMemo(() => buildMapEntries(locations, found), [locations, found]);
+  const visibleEntries = useMemo(
+    () => filterMapEntries(entries, { query, filter }),
+    [entries, query, filter],
+  );
+  const searchResults = useMemo(
+    () => (query.trim() ? visibleEntries.slice(0, 8) : []),
+    [query, visibleEntries],
+  );
+  const selectedLive = selected ? entries.find(entry => entry.id === selected.id) ?? null : null;
 
   useEffect(() => {
     try {
@@ -516,13 +631,23 @@ export default function LeonidaMapStudio({ focusTarget, onClearFocus }: { focusT
     setDraftName("");
   }, []);
 
+  const jumpToEntry = useCallback((entry: MapEntry) => {
+    setSelected(entry);
+    controlsRef.current?.centerOn({ x: entry.x, y: entry.y }, 3.4);
+  }, []);
+
   return (
     <section className="leonidaMapStudio">
       <div className="mapStudioHeader">
         <div>
           <div className="eyebrow">LEONIDA / INTERAKTIVE KARTE</div>
           <h2>Deine Karte von Leonida</h2>
-          <p>Alle Ansichten, Zoomstufen und eigenen Marker bleiben direkt in LEONIDA.</p>
+          <p>
+            Alle Ansichten, Zoomstufen und Marker bleiben direkt in LEONIDA.
+            {stats.mappedCount} von {stats.catalogCount} Fundorten haben eine belegte Koordinate
+            und stehen als Marker auf der Karte ({stats.mappedFoundCount} gefunden);
+            für {stats.unmappedCount} ist die Position noch offen und wird nicht geschätzt.
+          </p>
         </div>
         <div className="mapStudioActions">
           <button
@@ -537,25 +662,72 @@ export default function LeonidaMapStudio({ focusTarget, onClearFocus }: { focusT
       </div>
 
       <div className="mapModeBar mapModeBarStudio" role="group" aria-label="Kartenansicht auswählen">
-        <button className={view === "ingame" ? "active" : ""} onClick={() => { setView("ingame"); setMapError(null); }}>
-          Ingame 2D
-        </button>
-        <button className={view === "satellite" ? "active" : ""} onClick={() => { setView("satellite"); cancelMarkerPlacement(); setMapError(null); }}>
-          Satellit 2D
-        </button>
-        <button onClick={() => window.location.assign("/atlas/index.html")}>
-          Atlas 2D
-        </button>
-        <button onClick={() => window.location.assign("/atlas/index.html?view=3d")}>
-          3D Explorer
-        </button>
+        {MAP_VIEWS.map(mapView => (
+          <button
+            key={mapView.id}
+            className={view === mapView.id ? "active" : ""}
+            onClick={() => {
+              if (mapView.internalPath) {
+                try {
+                  localStorage.setItem("leonida-map-core-handoff", JSON.stringify({
+                    view: mapView.id, catalogCount: stats.catalogCount,
+                    mappedCount: stats.mappedCount, goalCount: stats.goalCount,
+                    foundStorageKey: "leonida-progress", at: new Date().toISOString(),
+                  }));
+                } catch { /* Handoff ist nur ein Beleg, kein Blocker. */ }
+                window.location.assign(mapView.internalPath);
+                return;
+              }
+              setView(mapView.id as MapView);
+              if (mapView.id === "satellite") cancelMarkerPlacement();
+              setMapError(null);
+            }}
+          >
+            {mapView.label}
+          </button>
+        ))}
         <div className="mapModeSpacer" />
         {focusTarget ? (
           <button className="mapFocusResetButton" onClick={onClearFocus}>Alle Fundorte anzeigen</button>
         ) : (
-          <button className={showMarkers ? "markerVisibilityButton active" : "markerVisibilityButton"} onClick={() => setShowMarkers(value => !value)}>
-            {showMarkers ? "Marker sichtbar" : "Marker ausgeblendet"} · {markers.length}
+          <button className={showOwnMarkers ? "markerVisibilityButton active" : "markerVisibilityButton"} onClick={() => setShowOwnMarkers(value => !value)}>
+            {showOwnMarkers ? "Eigene Marker sichtbar" : "Eigene Marker ausgeblendet"} · {markers.length}
           </button>
+        )}
+      </div>
+
+      <div className="mapToolbar">
+        <label className="mapSearch">
+          <span>Fundort auf der Karte suchen</span>
+          <input
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+            placeholder="Name, Gebiet oder Kategorie …"
+            disabled={view === "satellite"}
+          />
+        </label>
+        <label className="mapFilter">
+          <span>Anzeigen</span>
+          <select value={filter} onChange={event => setFilter(event.target.value as MapFilter)} disabled={view === "satellite"}>
+            <option value="all">Alle Marker ({entries.length})</option>
+            <option value="open">Nur offen</option>
+            <option value="done">Nur gefunden</option>
+            <option value="warnings">Nur mit Warnung</option>
+            <option value="confidence">Koordinaten-Sicherheit mittel / mittel-hoch</option>
+          </select>
+        </label>
+        <div className="mapToolbarInfo">
+          {visibleEntries.length} Marker sichtbar · {stats.goalCount} Completion-Ziele (Any-100-Deckel, {stats.eligibleCount} eligible) / {stats.catalogCount} Katalog · {stats.unmappedCount} Position offen
+        </div>
+        {searchResults.length > 0 && (
+          <div className="mapSearchResults">
+            {searchResults.map(entry => (
+              <button key={entry.id} onClick={() => jumpToEntry(entry)}>
+                <b>{entry.title}</b>
+                <small>{entry.region}{entry.found ? " · gefunden" : ""}{entry.warning ? " · Warnung" : ""}</small>
+              </button>
+            ))}
+          </div>
         )}
       </div>
 
@@ -567,17 +739,53 @@ export default function LeonidaMapStudio({ focusTarget, onClearFocus }: { focusT
         </div>
       )}
       <div className="mapStudioViewport">
-        {view === "ingame" && (
+        {view !== "satellite" && (
           <MapCanvas
-            key="ingame"
-            view="ingame"
-            markers={!focusTarget && showMarkers ? markers : []}
+            key={focusTarget?.id ?? "all"}
+            style={view}
+            entries={focusTarget ? [] : visibleEntries}
+            markers={!focusTarget && showOwnMarkers ? markers : []}
             placingMarker={placingMarker}
             onPlaceMarker={onPlaceMarker}
             focusTarget={focusTarget}
+            selectedId={selectedLive?.id ?? null}
+            onSelectEntry={setSelected}
+            controlsRef={controlsRef}
           />
         )}
         {view === "satellite" && <SatellitePending />}
+        {view !== "satellite" && (
+          <div className="mapZoomControls" role="group" aria-label="Karte zoomen">
+            <button aria-label="Hineinzoomen" onClick={() => controlsRef.current?.zoomBy(0.6)}>＋</button>
+            <button aria-label="Herauszoomen" onClick={() => controlsRef.current?.zoomBy(-0.6)}>−</button>
+            <button aria-label="Ansicht zurücksetzen" onClick={() => controlsRef.current?.reset()}>⌂</button>
+          </div>
+        )}
+        {selectedLive && view !== "satellite" && (
+          <div className="mapEntryCard">
+            <button className="mapEntryClose" aria-label="Fundort schließen" onClick={() => setSelected(null)}>×</button>
+            <div className="draftEyebrow">{selectedLive.subcategory || selectedLive.category}</div>
+            <b>{selectedLive.title}</b>
+            <small>{selectedLive.region}</small>
+            {selectedLive.warning && <span className="mapEntryWarning">{selectedLive.warning}</span>}
+            <span>
+              {selectedLive.precision === "area" ? "Präzision: Gebiet (area)" : "Präzision: exakter Pin (exact)"}
+              {selectedLive.countsTowardGoal ? " · eligible fürs Completion-Ziel (Any-100-Deckel)" : " · zählt nicht zum Completion-Ziel"}
+            </span>
+            {selectedLive.coordinateConfidence && <span>Koordinaten-Sicherheit: {selectedLive.coordinateConfidence}</span>}
+            {selectedLive.coordinateMatchMethod && <span>Zuordnung: {selectedLive.coordinateMatchMethod}</span>}
+            {selectedLive.duplicateNote && <span>Duplikat-/Merge-Vorschlag (nicht ausgeführt): {selectedLive.duplicateNote}</span>}
+            {(selectedLive.coordinateSourceName || selectedLive.coordinateSource) && (
+              <span>Koordinatenquelle: {selectedLive.coordinateSourceName || selectedLive.coordinateSource}</span>
+            )}
+            <button
+              className={selectedLive.found ? "mapEntryFound done" : "mapEntryFound"}
+              onClick={() => onToggleFound(selectedLive.id)}
+            >
+              {selectedLive.found ? "✓ Gefunden – rückgängig machen" : "Als gefunden markieren"}
+            </button>
+          </div>
+        )}
         {placingMarker && (
           <div className="mapPlacementHint">
             <span className="placementDot" /> Klicke auf die Karte, um deinen Marker zu setzen.
@@ -596,17 +804,14 @@ export default function LeonidaMapStudio({ focusTarget, onClearFocus }: { focusT
           </form>
         )}
         {mapError && <div className="mapErrorBanner">{mapError}</div>}
-
       </div>
 
       <div className="mapStudioBottom">
         <div className="mapCredits">
           <b>Kartendaten & Lizenzen</b>
-          <span>Map data: Open GTA 6 Map (fbritoferreira) — CC BY 4.0</span>
-          <span>GTA VI Map Tiles — GTADB, CC BY 4.0</span>
+          {MAP_ATTRIBUTION.map(line => <span key={line}>{line}</span>)}
           <span>Satellit 2D: Freigabe für eine eigene Bildkachel-Auslieferung wird noch geklärt.</span>
-          <span>Leonida Atlas 0.8.7 — AGPL-3.0-only</span>
-          <span>Ingame-Karte und Atlas-2D/3D werden unter unserer eigenen LEONIDA-Domain bereitgestellt. Keine fremden Karten-Webseiten und keine Karten-iFrames.</span>
+          <span>Ingame-Karte, GTA-V-Style und Atlas-2D/3D werden unter unserer eigenen LEONIDA-Domain bereitgestellt. Keine fremden Karten-Webseiten, keine Karten-iFrames, keine externen Tile-Server.</span>
         </div>
         {markers.length > 0 && (
           <div className="customMarkerList">
