@@ -306,13 +306,7 @@ export default function Home() {
     <>
       {introVisible && (
         <div className="leonidaIntro" role="status" aria-label="LEONIDA 100 Prozent wird geladen">
-          <div className="introBackdrop" />
-          <div className="introVignette" />
-          <div className="introLogoWrap">
-            <img src="/brand/leonida-logo.svg" alt="LEONIDA 100%" className="introLogo" />
-            <p>DEIN GTA 6 COMPLETION TRACKER</p>
-          </div>
-          <div className="introLoading"><span /></div>
+          <img src="/brand/leonida-intro.webp" alt="LEONIDA 100% – Dein GTA 6 Completion Tracker" className="introFullImage" />
         </div>
       )}
 

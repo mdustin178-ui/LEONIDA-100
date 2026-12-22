@@ -651,3 +651,17 @@ body{
   body{background-attachment:scroll;background-position:center top;background-size:auto 100vh}
   .shell:before{background:rgba(5,5,14,.16)}
 }
+
+/* LEONIDA — Original Intro und Miami Sunset */
+.leonidaIntro{display:block;background:#080713;animation:introFadeOut .65s ease 2.85s forwards}
+.introFullImage{display:block;width:100%;height:100%;object-fit:cover;object-position:center center}
+body{
+  background:
+    linear-gradient(180deg,rgba(5,5,14,.18) 0%,rgba(7,6,17,.34) 42%,rgba(5,6,15,.72) 100%),
+    url("/brand/leonida-sunset.webp") center center / cover fixed,
+    #080713;
+  background-repeat:no-repeat;
+}
+@media(max-width:850px){
+  body{background-attachment:scroll;background-position:center top;background-size:auto 100vh}
+}
