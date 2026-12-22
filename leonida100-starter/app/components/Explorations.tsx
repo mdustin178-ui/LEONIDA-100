@@ -12,18 +12,18 @@ type ExplorationCategory = {
   sourceCategories: string[];
   tone: string;
   goal?: number;
+  displayGoal?: number;
   artwork?: string;
 };
 
 const categories: ExplorationCategory[] = [
-  { id: "autos", title: "Autos", icon: "🚘", description: "Besondere und fest auffindbare Fahrzeuge", sourceCategories: ["vehicles"], tone: "cars", artwork: "/brand/autos-card.svg" },
-  { id: "waffen", title: "Waffen", icon: "🔫", description: "Einzigartige Waffen und besondere Ausrüstung", sourceCategories: ["weapons"], tone: "weapons", artwork: "/brand/waffen-card.svg" },
-  { id: "waink-scans", title: "Wainks", icon: "📱", description: "Scanbare Objekte und Entdeckungen", sourceCategories: ["waink-scans"], tone: "waink", goal: 100, artwork: "/brand/wainks-card.svg" },
-  { id: "tiere", title: "Tiere", icon: "🦩", description: "Tierarten und besondere Wildtiere", sourceCategories: ["animals"], tone: "animals", artwork: "/brand/tiere-card.svg" },
-  { id: "aktivitaeten", title: "Aktivitäten", icon: "🏁", description: "Freizeit, Herausforderungen und Aktivitäten", sourceCategories: ["activities"], tone: "activities", artwork: "/brand/aktivitaeten-card.svg" },
-  { id: "easter-eggs", title: "Easter Eggs", icon: "👽", description: "Geheimnisse, Anspielungen und versteckte Details", sourceCategories: ["easter-eggs"], tone: "easter", artwork: "/brand/easter-card.svg" },
-  { id: "sammlung", title: "Sammlung", icon: "💎", description: "Sammelobjekte, Beute und besondere Gegenstände", sourceCategories: ["collectibles", "loot", "cocaine-flamingos"], tone: "collection", artwork: "/brand/sammlung-card.svg" },
-  { id: "besondere-events", title: "Besondere Events", icon: "🎭", description: "Zufallsereignisse und einmalige Begegnungen", sourceCategories: ["random-events"], tone: "events", artwork: "/brand/events-card.svg" }
+  { id: "waink-scans", title: "WAINK-SCANS", icon: "W", description: "Scanbare Objekte und Entdeckungen", sourceCategories: ["waink-scans"], tone: "waink", goal: 30, displayGoal: 30, artwork: "/brand/wainks-card.svg" },
+  { id: "waffen", title: "WAFFEN", icon: "▰", description: "Einzigartige Waffen und besondere Ausrüstung", sourceCategories: ["weapons"], tone: "weapons", displayGoal: 100, artwork: "/brand/waffen-card.svg" },
+  { id: "autos", title: "FAHRZEUGE", icon: "🚘", description: "Besondere und fest auffindbare Fahrzeuge", sourceCategories: ["vehicles"], tone: "cars", displayGoal: 50, artwork: "/brand/autos-card.svg" },
+  { id: "tiere", title: "TIERE", icon: "🐾", description: "Tierarten und besondere Wildtiere", sourceCategories: ["animals"], tone: "animals", displayGoal: 60, artwork: "/brand/tiere-card.svg" },
+  { id: "aktivitaeten", title: "AKTIVITÄTEN", icon: "◉", description: "Freizeit, Herausforderungen und Aktivitäten", sourceCategories: ["activities"], tone: "activities", displayGoal: 70, artwork: "/brand/aktivitaeten-card.svg" },
+  { id: "easter-eggs", title: "EASTER EGGS", icon: "👽", description: "Geheimnisse, Anspielungen und versteckte Details", sourceCategories: ["easter-eggs"], tone: "easter", displayGoal: 25, artwork: "/brand/easter-card.svg" },
+  { id: "sammlung", title: "SAMMLUNG", icon: "💎", description: "Sammelobjekte, Beute und besondere Gegenstände", sourceCategories: ["collectibles", "loot", "cocaine-flamingos"], tone: "collection", displayGoal: 80, artwork: "/brand/sammlung-card.svg" }
 ];
 
 type CommunitySubmission = {
@@ -159,6 +159,7 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap, 
   }, [entries, query, filter, found]);
 
   function categoryCount(category: ExplorationCategory) {
+    if (category.displayGoal) return category.displayGoal;
     if (category.goal) return category.goal;
     if (category.id === "sammlung") {
       const regularItems = locations.filter(entry => category.sourceCategories.includes(entry.category) && entry.category !== "cocaine-flamingos").length;
@@ -183,7 +184,7 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap, 
       return regularFound + flamingoFound + verifiedCommunity.filter(entry => found[entry.id]).length;
     }
     const foundCount = [...curated, ...verifiedCommunity].filter(entry => found[entry.id]).length;
-    return category.goal ? Math.min(foundCount, category.goal) : foundCount;
+    return category.displayGoal ? Math.min(foundCount, category.displayGoal) : category.goal ? Math.min(foundCount, category.goal) : foundCount;
   }
 
   async function submitSuggestion(event: FormEvent<HTMLFormElement>) {
@@ -273,7 +274,7 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap, 
                   <div className="explorationCategoryTitle"><b>{category.title}</b><span>↗</span></div>
                   <p>{category.description}</p>
                   <div className="explorationCategoryMeta">
-                    <span>{category.goal ? `${listedCount} Scans gelistet · ${count} für 100%` : category.id === "sammlung" ? `${listedCount} Einträge · 100 Flamingos für 100%` : count ? `${count} Einträge` : "Einträge werden ergänzt"}</span>
+                    <span>{category.id === "waink-scans" ? `${listedCount} Scans gelistet` : `${listedCount} Einträge`}</span>
                     {count > 0 && <strong>{done}/{count} · {percent}%</strong>}
                   </div>
                   {count > 0 && <div className="explorationMiniTrack"><i style={{ width: percent + "%" }} /></div>}

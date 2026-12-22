@@ -1015,3 +1015,164 @@ body{
   }
   .desktopIntroProgress{display:none}
 }
+
+/* LEONIDA Erkundungen — neon photo-card layout */
+.explorationsPage{
+  position:relative;
+  display:grid;
+  gap:20px;
+  padding:0 0 22px;
+  overflow:visible;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  backdrop-filter:none;
+}
+.explorationsHeading{
+  position:relative;
+  min-height:180px;
+  align-items:flex-end;
+  padding:30px 24px 24px;
+  overflow:hidden;
+  border-bottom:2px solid #ff28d7;
+  background:
+    linear-gradient(90deg,rgba(8,3,22,.86),rgba(8,3,22,.18) 68%,rgba(8,3,22,.06)),
+    linear-gradient(0deg,rgba(5,2,17,.75),transparent 65%),
+    url("/brand/leonida-sunset.webp") center 48% / cover no-repeat;
+  box-shadow:0 8px 26px #ff16c633;
+}
+.explorationsHeading:before{
+  content:"◉";
+  display:inline-grid;
+  place-items:center;
+  width:58px;height:58px;
+  margin-right:14px;
+  color:#ff38d5;
+  font-size:42px;
+  text-shadow:0 0 14px #ff26d8,0 0 30px #ff26d8;
+}
+.explorationsHeading>div{flex:1;min-width:0}
+.explorationsHeading .sectionKicker{color:#ff75dc;letter-spacing:.24em}
+.explorationsHeading h2{
+  margin:0;
+  color:#fff;
+  font:italic 900 clamp(34px,4.2vw,58px)/.98 Arial,sans-serif;
+  letter-spacing:-.045em;
+  text-transform:uppercase;
+  text-shadow:0 2px 0 #b51a9b,0 0 18px #ff35d5aa;
+}
+.explorationsHeading p{margin:9px 0 0;color:#fff;font-size:13px}
+.explorationCategoryGrid{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:14px;
+}
+.explorationCategoryCard{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  padding:0;
+  overflow:hidden;
+  border:2px solid #ff39d7;
+  border-radius:15px;
+  background:linear-gradient(180deg,#210b2c,#10091d);
+  color:#fff;
+  box-shadow:0 0 8px #ff22d7a8,0 0 24px #ff22d755,inset 0 0 14px #ff4bd522;
+  transition:transform .18s ease,box-shadow .18s ease;
+}
+.explorationCategoryCard:hover{
+  transform:translateY(-3px);
+  box-shadow:0 0 12px #ff22d7,0 0 32px #ff22d788;
+}
+.explorationCategoryArtwork{
+  position:relative;
+  display:block;
+  height:clamp(150px,17vw,230px);
+  min-height:0;
+  overflow:hidden;
+  background:linear-gradient(135deg,#25102d,#090814);
+}
+.explorationCategoryImage{
+  width:100%;
+  height:100%;
+  display:block;
+  padding:0;
+  object-fit:cover;
+  object-position:center;
+  filter:saturate(1.12) contrast(1.03);
+}
+.explorationArtworkWord{display:none}
+.explorationArtworkGlow{
+  inset:0;
+  background:linear-gradient(180deg,transparent 58%,rgba(7,2,18,.62));
+}
+.explorationCategoryInfo{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  min-height:54px;
+  padding:10px 13px;
+  background:linear-gradient(90deg,rgba(20,5,28,.98),rgba(38,5,38,.96));
+}
+.explorationCategoryTitle{align-items:center;gap:8px}
+.explorationCategoryTitle b{
+  color:#fff;
+  font:italic 900 clamp(14px,1.35vw,19px)/1 Arial,sans-serif;
+  text-transform:uppercase;
+  text-shadow:0 0 10px #ff35d566;
+}
+.explorationCategoryTitle span{
+  display:grid;
+  place-items:center;
+  width:30px;height:30px;
+  flex:0 0 auto;
+  border:2px solid #ff28d5;
+  border-radius:50%;
+  color:#ff39da;
+  font-size:19px;
+  line-height:1;
+  box-shadow:0 0 10px #ff20d8;
+}
+.explorationCategoryInfo>p{display:none}
+.explorationCategoryMeta{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:0;color:#fff;font-size:13px}
+.explorationCategoryMeta>span{display:none}
+.explorationCategoryMeta strong{color:#fff;font-size:14px}
+.explorationMiniTrack{display:none}
+.explorationTone-waink .explorationCategoryTitle b:before{content:"W";margin-right:9px;color:#ff30d7;font-style:normal;font-size:25px}
+.explorationTone-weapons .explorationCategoryTitle b:before{content:"▰";margin-right:9px;color:#ff30d7;font-style:normal;font-size:23px}
+.explorationTone-cars .explorationCategoryTitle b:before{content:"▰";margin-right:9px;color:#ff30d7;font-style:normal;font-size:23px}
+.explorationTone-animals .explorationCategoryTitle b:before{content:"●";margin-right:9px;color:#ff30d7;font-style:normal;font-size:22px}
+.explorationTone-activities .explorationCategoryTitle b:before{content:"◉";margin-right:9px;color:#ff30d7;font-style:normal;font-size:22px}
+.explorationTone-easter .explorationCategoryTitle b:before{content:"♟";margin-right:9px;color:#ff30d7;font-style:normal;font-size:22px}
+.explorationTone-collection .explorationCategoryTitle b:before{content:"◇";margin-right:9px;color:#ff30d7;font-style:normal;font-size:25px}
+.explorationsPage:after{
+  content:"";
+  display:block;
+  height:1px;
+  margin:10px 0 0;
+  background:linear-gradient(90deg,transparent,#ff32d5aa,transparent);
+}
+@media(max-width:850px){
+  .explorationsPage{gap:16px;padding:0 0 18px}
+  .explorationsHeading{min-height:150px;padding:24px 14px 18px;gap:8px}
+  .explorationsHeading:before{width:42px;height:42px;margin-right:4px;font-size:32px}
+  .explorationsHeading h2{font-size:clamp(28px,7vw,40px)}
+  .explorationsHeading p{font-size:11px;max-width:95%}
+  .explorationCategoryGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+  .explorationCategoryArtwork{height:clamp(110px,29vw,170px)}
+  .explorationCategoryInfo{min-height:50px;padding:8px 9px}
+  .explorationCategoryTitle b{font-size:clamp(11px,3vw,15px)}
+  .explorationCategoryTitle span{width:24px;height:24px;font-size:16px}
+  .explorationCategoryMeta{font-size:11px}
+  .explorationCategoryMeta strong{font-size:11px}
+}
+@media(max-width:390px){
+  .explorationsHeading{min-height:135px}
+  .explorationCategoryGrid{gap:8px}
+  .explorationCategoryArtwork{height:112px}
+  .explorationCategoryInfo{padding:7px 8px;min-height:46px}
+  .explorationCategoryTitle b{font-size:10px}
+  .explorationCategoryTitle span{width:21px;height:21px}
+}
