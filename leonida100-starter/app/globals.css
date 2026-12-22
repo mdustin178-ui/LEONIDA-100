@@ -894,3 +894,75 @@ body{
   }
   .introProgressTrack{z-index:2}
 }
+
+/* Mobile-only portrait splash: full-height Miami scene + real animated progress */
+.mobileIntroArtwork{display:none}
+@media(max-width:700px){
+  .leonidaIntro{
+    position:fixed;
+    inset:0;
+    z-index:9999;
+    width:100%;
+    height:100vh;
+    height:100dvh;
+    min-height:100svh;
+    box-sizing:border-box;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    overflow:hidden;
+    padding:env(safe-area-inset-top) 18px env(safe-area-inset-bottom);
+    background:
+      linear-gradient(180deg,rgba(8,3,23,.12),rgba(8,3,23,.1) 48%,rgba(5,2,18,.3)),
+      url("/brand/leonida-sunset.webp") center center / cover no-repeat,
+      #080713;
+  }
+  .leonidaIntro::before{display:none}
+  .leonidaIntro>.introFullImage{display:none}
+  .mobileIntroArtwork{
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:clamp(20px,4.5vh,42px);
+    transform:translateY(-1vh);
+  }
+  .mobileIntroLogo{
+    display:block;
+    width:min(92vw,560px);
+    max-height:40vh;
+    object-fit:contain;
+    filter:drop-shadow(0 0 12px rgba(255,35,194,.58)) drop-shadow(0 12px 24px rgba(0,0,0,.4));
+  }
+  .mobileIntroSubtitle{
+    margin:0;
+    color:#fff1ff;
+    font-size:clamp(9px,2.7vw,13px);
+    font-weight:600;
+    letter-spacing:.24em;
+    text-align:center;
+    white-space:nowrap;
+    text-shadow:0 2px 8px #170018,0 0 10px rgba(255,45,204,.65);
+  }
+  .mobileIntroProgress{
+    position:relative;
+    left:auto;
+    bottom:auto;
+    transform:none;
+    width:min(66vw,340px);
+    height:11px;
+    margin-top:2px;
+  }
+  .mobileIntroProgress span{animation:introProgressFill 2.85s cubic-bezier(.35,.05,.2,1) forwards}
+  .desktopIntroProgress{display:none}
+}
+@media(max-width:380px){
+  .mobileIntroArtwork{gap:22px}
+  .mobileIntroLogo{width:94vw;max-height:37vh}
+  .mobileIntroSubtitle{font-size:8px;letter-spacing:.18em}
+}
+@media(min-width:701px){
+  .mobileIntroArtwork{display:none}
+}
