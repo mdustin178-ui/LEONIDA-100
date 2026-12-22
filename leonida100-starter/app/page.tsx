@@ -557,7 +557,7 @@ export default function Home() {
         <footer className="footerRefined">
           <span className="footerBrand">LEONIDA 100%</span>
           <span>Inoffizielles Fanprojekt · Nicht mit Rockstar Games oder Take-Two verbunden.</span>
-          <span>Map data: GTA6Help, CC BY 4.0 · Location data: GTAVIMap by jeanropke · Open GTA 6 Map by fbritoferreira, CC BY 4.0 · GTA VI Landmarks Data, CC BY 4.0 (GTADB)</span>
+          <span>Map data: <a href="https://gta6help.com/map/data/">GTA6Help</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · Location data: <a href="https://jeanropke.github.io/GTAVIMap/">GTAVIMap by jeanropke</a> · <a href="https://github.com/fbritoferreira/gta6">Open GTA 6 Map by fbritoferreira</a>, CC BY 4.0 · <a href="https://map.gtadb.org">GTA VI Landmarks Data (GTADB)</a>, CC BY 4.0 · Änderungen: ausgewählt, umbenannt, gruppiert</span>
         </footer>
       </main>
 

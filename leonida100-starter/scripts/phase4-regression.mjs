@@ -143,17 +143,17 @@ check("Flamingo-Konflikt-Einträge ohne Pin (offen)",
     .every(m => m.coordinates.x === null && m.coordinateStatus === "open"));
 check("Attribution CC-BY + GTAVIMap-Credit (Karte+Footer)",
   mapCore.includes("Open GTA 6 Map by fbritoferreira") &&
-  mapCore.includes("GTA VI Landmarks Data / Map Tiles (CC BY 4.0)") &&
+  mapCore.includes("GTA VI Landmarks Data / Map Tiles (CC BY 4.0,") &&
   mapCore.includes("Map data: GTA6Help") &&
   mapCore.includes("Location data: GTAVIMap by jeanropke") &&
-  page.includes("Location data: GTAVIMap by jeanropke"));
+  page.includes("GTAVIMap by jeanropke"));
 
 // --- Harte Regel Dustin: alles intern / self-hosted ---
 check("Karte: kein iFrame im Client", !/<iframe/i.test(page + explorations + mapStudio));
 check("Karte: Tiles über eigenen /map-Pfad (Map Core)", mapCore.includes("`/map/ingame/day/"));
 check("Karte: Atlas über eigenen /atlas-Pfad (Map Core)", mapCore.includes('"/atlas/index.html"'));
-check("Karte: keine externen Karten-URLs im Client", !/https?:\/\/(?!…)/.test(mapStudio + mapCore + adapter));
-check("Client: keine externe URL außer Eingabe-Platzhalter", !/https?:\/\/(?!…)/.test(page) && (explorations.match(/https?:\/\//g) || []).length === 1);
+check("Karte: keine externen Karten-URLs im Client (Credit-Links ausgenommen)", !/https?:\/\/(?!(creativecommons\.org|gta6help\.com|jeanropke\.github\.io|github\.com\/fbritoferreira|map\.gtadb\.org))/.test(mapStudio + mapCore + adapter));
+check("Client: keine externe Lade-URL außer Credit-Links", !/https?:\/\/(?!(creativecommons\.org|gta6help\.com|jeanropke\.github\.io|github\.com\/fbritoferreira|map\.gtadb\.org))/.test(page) && (explorations.match(/https?:\/\//g) || []).length === 1);
 check("Client: kein fetch() zu fremden Servern", !(page + explorations + mapStudio + mapCore + adapter).includes("fetch("));
 check("Quellen-URLs nur Belege, werden im Client nicht geladen/gerendert",
   !(page + explorations + mapStudio).includes("coordinateSourceUrl"));
@@ -212,5 +212,6 @@ check("Blocker3: Netzwerk-Check ohne externe Lade-URLs", networkCheck.ok === tru
 check("Blocker3: Netzwerk-Check-Skript vorhanden", read("./network-check.mjs").includes("externalLoadFindings"));
 check("Rechte: GTAVIMap-Terms + Dexo-Ausklammerung dokumentiert", licenses.includes("Wiederverwendung der gesammelten Daten") && licenses.includes("Dexo-Koordinaten als Marker ausgeliefert") && mapCore.includes("Datenwiederverwendung laut GTAVIMap-Terms erlaubt"));
 check("Rechte: Dexo-Einträge ohne Marker-Koordinate", meta.filter(m => (m.coordinateLicense || "").includes("wholesale")).every(m => m.coordinates.x === null));
+check("Credits: Lizenzlinks + Änderungshinweis", mapCore.includes("creativecommons.org/licenses/by/4.0") && mapCore.includes("Änderungen:") && page.includes("creativecommons.org/licenses/by/4.0") && page.includes("Änderungen: ausgewählt"));
 console.log(`\n${pass} bestanden, ${fail} fehlgeschlagen`);
 process.exit(fail ? 1 : 0);

@@ -29,10 +29,10 @@ export const MAP_VIEWS: { id: MapViewId; label: string; internalPath: string | n
 ];
 
 export const MAP_ATTRIBUTION = [
-  "Map data: GTA6Help (gta6help.com/map/data), CC BY 4.0 — eigene Daten/Felder",
-  "Location data: GTAVIMap by jeanropke (jeanropke.github.io/GTAVIMap) — Datenwiederverwendung laut GTAVIMap-Terms erlaubt, Rechte der Spieleinhaber vorbehalten, kein Code übernommen",
-  "Map data: Open GTA 6 Map by fbritoferreira (github.com/fbritoferreira/gta6), CC BY 4.0",
-  "GTA VI Landmarks Data / Map Tiles (CC BY 4.0) — GTADB (map.gtadb.org)",
+  "Map data: GTA6Help (https://gta6help.com/map/data/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) — eigene Daten/Felder, Änderungen: ausgewählt, umbenannt, gruppiert, ins LEONIDA-Raster übertragen",
+  "Location data: GTAVIMap by jeanropke (https://jeanropke.github.io/GTAVIMap/) — Datenwiederverwendung laut GTAVIMap-Terms erlaubt, Rechte der Spieleinhaber vorbehalten, kein Code übernommen, Änderungen: ausgewählt und neu gruppiert",
+  "Map data: Open GTA 6 Map by fbritoferreira (https://github.com/fbritoferreira/gta6), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), Änderungen: Tiles self-hosted ausgeliefert",
+  "GTA VI Landmarks Data / Map Tiles (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/) — GTADB (https://map.gtadb.org), Änderungen: ausgewählt und neu gruppiert",
   "Dexo (gta6.dexo.gg) nur als Provenienz/Cross-Check, keine Dexo-Koordinaten als Marker ausgeliefert",
   "Leonida Atlas 0.8.7 — AGPL-3.0-only",
   "Inoffizielles Fanprojekt, nicht mit Rockstar Games oder Take-Two verbunden",
