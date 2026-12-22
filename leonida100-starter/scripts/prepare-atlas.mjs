@@ -192,6 +192,10 @@ async function main() {
   await run("npx", ["--yes", "pnpm@10", "run", "build"], SOURCE);
 
   await cp(DIST, OUTPUT, { recursive: true });
+  // Harte Regel: alles intern. Die optionale Analytics-Seite des Atlas
+  // (externes Google-Tag-Skript) wird nicht mit ausgeliefert.
+  await rm(join(OUTPUT, "analytics.html"), { force: true });
+  await rm(join(OUTPUT, "analytics-bootstrap.js"), { force: true });
   await cp(join(SOURCE, "LICENSE"), join(OUTPUT, "LICENSE"));
   await cp(join(SOURCE, "NOTICE"), join(OUTPUT, "NOTICE"));
   await cp(join(SOURCE, "THIRD_PARTY_LICENSES.md"), join(OUTPUT, "THIRD_PARTY_LICENSES.md"));

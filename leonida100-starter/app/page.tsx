@@ -369,7 +369,7 @@ export default function Home() {
               <div><span className="sectionKicker">01 / DIE WELT</span><h2>Kartenansicht</h2></div>
               <p>Alle Kartenansichten bleiben innerhalb von LEONIDA und deiner Website-Adresse.</p>
             </div>
-            <LeonidaMapStudio focusTarget={mapFocus} onClearFocus={() => setMapFocus(null)} />
+            <LeonidaMapStudio locations={locations} found={found} onToggleFound={id => void toggle(id)} focusTarget={mapFocus} onClearFocus={() => setMapFocus(null)} />
           </section>
         )}
 

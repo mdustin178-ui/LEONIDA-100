@@ -11,6 +11,12 @@ export type Phase4Meta = {
   lastCheckedAt: string; countsTowardGoal: boolean; goalGroup: string;
   derivedStatus: "confirmed" | "community"; titleChanged: boolean;
   legacyMapPrecision: "exact" | "area" | null; legacyMapRadius: number | null;
+  // Phase-5-Andockfelder (optional, bis zur Integration der Phase-5-Daten):
+  // Sicherheit/Präzision/Quelle je Koordinate aus eintraege-phase5-403.json.
+  coordinateConfidence?: "hoch" | "mittel-hoch" | "mittel" | "niedrig" | "phase4_belegt" | string;
+  coordinatePrecision?: "exact" | "area" | string;
+  coordinateSourceName?: string;
+  completenessTier?: string;
 };
 export type EnrichedLocation = LocationEntry & { phase4: Phase4Meta | null };
 

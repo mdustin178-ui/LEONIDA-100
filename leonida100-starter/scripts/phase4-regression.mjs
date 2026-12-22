@@ -4,6 +4,7 @@ const explorations = readFileSync(new URL("../app/components/Explorations.tsx", 
 const adapter = readFileSync(new URL("../lib/location-adapter.ts", import.meta.url), "utf8");
 const page = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
 const mapStudio = readFileSync(new URL("../app/components/LeonidaMapStudio.tsx", import.meta.url), "utf8");
+const read = rel => readFileSync(new URL(rel, import.meta.url), "utf8");
 let pass = 0, fail = 0;
 const check = (name, ok) => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${name}`); };
 check("403 Einträge", meta.length === 403);
@@ -58,9 +59,40 @@ check("displayGoal-Deckelung nur zentral im Adapter", adapter.includes("Math.min
 // Browser lädt Karten nur über eigene Pfade; keine externen Karten-Webseiten,
 // keine Karten-iFrames, keine fremden Tile-/CDN-URLs im Client-Code.
 check("Karte: kein iFrame im Client", !/<iframe/i.test(page + explorations + mapStudio));
-check("Karte: Tiles über eigenen /api/map-Pfad", mapStudio.includes("`/api/map/ingame/day/"));
-check("Karte: Atlas über eigenen /atlas-Pfad", mapStudio.includes('"/atlas/index.html"'));
+check("Karte: Tiles über eigenen /map-Pfad (Map Core)", read("../lib/map-core.ts").includes("`/map/ingame/day/"));
+check("Karte: Atlas über eigenen /atlas-Pfad (Map Core)", read("../lib/map-core.ts").includes('"/atlas/index.html"'));
 check("Karte: keine externen Karten-URLs im Client", !/https?:\/\/(?!…)/.test(mapStudio));
 check("Satellit nur Platzhalter/Lizenzklärung", mapStudio.includes("Satellitenansicht in Vorbereitung") && mapStudio.includes("Freigabe für eine eigene Bildkachel-Auslieferung wird noch geklärt"));
+
+// --- Map Core + Self-Hosting (ChatGPT-Re-Review: auch Server-Routen absichern) ---
+const mapCore = read("../lib/map-core.ts");
+const prepareMap = read("./prepare-map.mjs");
+const prepareAtlas = read("./prepare-atlas.mjs");
+const serverRoutes = {
+  ingame: read("../app/api/map/ingame/[theme]/[z]/[tile]/route.ts"),
+  tiles: read("../app/api/map/tiles/[...path]/route.ts"),
+  elevation: read("../app/api/map/elevation/route.ts"),
+};
+for (const [name, route] of Object.entries(serverRoutes)) {
+  check(`Server-Route ${name}: keine externe Upstream-URL`, !/https?:\/\//.test(route));
+  check(`Server-Route ${name}: kein fetch() zu fremden Servern`, !route.includes("fetch("));
+  check(`Server-Route ${name}: liefert nur lokale public/map-Dateien`, route.includes('"public", "map"'));
+}
+check("Client lädt Tiles self-hosted unter /map", mapCore.includes("`/map/ingame/day/") && !mapStudio.includes("/api/map/ingame"));
+check("Map Core: eine Datenbasis 403/367", mapCore.includes("catalogCount") && mapCore.includes("countsTowardGoal") && mapCore.includes("buildMapEntries"));
+check("Map Core: nur belegte Koordinaten als Marker", mapCore.includes("entry.mapX === null") && meta.filter(m=>m.coordinates.x!==null).length===88);
+check("Map Core: Cluster + Suche/Filter + Fokus", mapCore.includes("clusterMapEntries") && mapCore.includes("filterMapEntries") && mapStudio.includes("mapSearchResults"));
+check("Map Core: Warnungen + coordinateSource am Marker", mapCore.includes("warningLabel") && mapCore.includes("coordinateSource"));
+check("Ansichten: Ingame/GTA-V/Satellit/Atlas/3D intern", ["Ingame 2D","GTA-V-Style","Satellit 2D","Atlas 2D","3D Explorer"].every(label => mapCore.includes(label)) && mapCore.includes('"/atlas/index.html?view=3d"'));
+check("GTA-V-Style intern auf denselben Tiles", mapStudio.includes("sepia(0.55)"));
+check("Zoom-Buttons + Pinch vorhanden", mapStudio.includes("mapZoomControls") && mapStudio.includes("pinchDistance"));
+check("Fundort direkt auf Karte abhakbar", mapStudio.includes("onToggleFound(selectedLive.id)"));
+check("Prepare-Map: gepinnte CC-BY-Quelle + Lizenzdatei", prepareMap.includes("be817862a3ce98f6c715cdf7f4272336ad81be74") && prepareMap.includes("CC BY 4.0") && prepareMap.includes("open-gta6-map-LICENSE.txt"));
+check("Prepare-Map: vendored nach public/map, Manifest", prepareMap.includes('"public", "map", "ingame", "day"') && prepareMap.includes("manifest.json"));
+check("Atlas: Analytics-Seite wird nicht ausgeliefert", prepareAtlas.includes('rm(join(OUTPUT, "analytics.html")') && prepareAtlas.includes('rm(join(OUTPUT, "analytics-bootstrap.js")'));
+check("Attribution sichtbar (Open GTA 6 Map + GTADB)", mapCore.includes("Open GTA 6 Map (fbritoferreira) — CC BY 4.0") && mapCore.includes("GTA VI Map Tiles (CC BY 4.0)"));
+check("Phase-5-Andockung: Sicherheit/Präzision/Quelle im Map Core", mapCore.includes("coordinateConfidence") && mapCore.includes("coordinateSourceName") && mapCore.includes("completenessTier"));
+check("Phase-5-Andockung: Meta-Typ kennt Phase-5-Felder", adapter.includes("coordinateConfidence?") && adapter.includes("coordinatePrecision?"));
+check("Phase-5-Andockung: Sicherheit in Detailkarte + Filter", mapStudio.includes("Koordinaten-Sicherheit") && mapStudio.includes("Koordinaten-Sicherheit mittel"));
 console.log(`\n${pass} bestanden, ${fail} fehlgeschlagen`);
 process.exit(fail ? 1 : 0);
