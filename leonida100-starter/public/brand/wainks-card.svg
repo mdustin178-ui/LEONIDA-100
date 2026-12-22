@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#ffb05b"/><stop offset=".45" stop-color="#f45aa8"/><stop offset="1" stop-color="#15102c"/></linearGradient>
+ <linearGradient id="phone" x2="1" y2="1"><stop stop-color="#24213e"/><stop offset="1" stop-color="#050611"/></linearGradient>
+ <linearGradient id="screen" x2="0" y2="1"><stop stop-color="#18142d"/><stop offset="1" stop-color="#080916"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="900" height="420" fill="url(#sky)"/>
+<circle cx="690" cy="90" r="115" fill="#ffd26a" opacity=".8"/>
+<path d="M0 310 Q170 250 310 305 T610 295 T900 280 V420 H0Z" fill="#101027" opacity=".9"/>
+<g fill="#121027"><path d="M0 250h30v170H0zm48-70h28v240H48zm60 45h34v195h-34zm590-35h38v230h-38zm58-85h45v315h-45zm70 100h30v215h-30z"/></g>
+<g fill="#080817"><path d="M80 420V140h9v280zm-40-280 44-50 44 50H40zM810 420V145h9v275zm-42-275 46-53 46 53z"/></g>
+<g transform="translate(270 20) rotate(-8 180 190)">
+ <rect x="38" y="12" width="370" height="560" rx="48" fill="#05050d" stroke="#ff4fd2" stroke-width="10" filter="url(#glow)"/>
+ <rect x="55" y="32" width="336" height="520" rx="34" fill="url(#phone)"/>
+ <rect x="75" y="65" width="296" height="455" rx="22" fill="url(#screen)"/>
+ <rect x="175" y="42" width="95" height="9" rx="5" fill="#4a4560"/>
+ <path d="M223 205l-70 42v82l70 42 70-42v-82z" fill="#b63aff" opacity=".18"/>
+ <path d="M223 202l-67 40v78l67 40 67-40v-78z" fill="#c34bff"/>
+ <path d="M223 227l-41 24v48l41 24 41-24v-48z" fill="#111022"/>
+ <text x="223" y="410" fill="#f7c5ff" font-family="Arial,sans-serif" font-size="40" font-weight="900" text-anchor="middle" letter-spacing="3">WAINKS</text>
+ <circle cx="223" cy="535" r="8" fill="#77718d"/>
+</g>
+<g fill="#111027"><path d="M0 420V210h10v210zm-22-210 27-48 27 48zM865 420V190h9v230zm-25-230 29-52 29 52z"/></g>
+</svg>
