@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { LocationEntry } from "../../data/locations";
+import { warningLabel, type EnrichedLocation } from "../../lib/location-adapter";
 import { supabase } from "../../lib/supabase";
 
 type ExplorationCategory = {
@@ -54,7 +55,7 @@ type MapEntry = {
 };
 
 type Props = {
-  locations: LocationEntry[];
+  locations: EnrichedLocation[];
   found: Record<string, boolean>;
   onToggle: (id: string) => void;
   onShowOnMap: (entry: MapEntry) => void;
@@ -177,11 +178,9 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap, 
       .filter(entry => entry.category === category.id && entry.status === "verified")
       .map(entry => ({ id: entry.id }));
     if (category.id === "sammlung") {
-      const regular = curated.filter(entry => entry.category !== "cocaine-flamingos");
-      const flamingos = curated.filter(entry => entry.category === "cocaine-flamingos");
-      const regularFound = regular.filter(entry => found[entry.id]).length;
-      const flamingoFound = Math.min(flamingos.filter(entry => found[entry.id]).length, 100);
-      return regularFound + flamingoFound + verifiedCommunity.filter(entry => found[entry.id]).length;
+      // Phase 4: countsTowardGoal statt Math.min(...,100); displayGoal bleibt separate Anzeige.
+      return curated.filter(entry => entry.phase4?.countsTowardGoal && found[entry.id]).length
+        + verifiedCommunity.filter(entry => found[entry.id]).length;
     }
     const foundCount = [...curated, ...verifiedCommunity].filter(entry => found[entry.id]).length;
     return category.displayGoal ? Math.min(foundCount, category.displayGoal) : category.goal ? Math.min(foundCount, category.goal) : foundCount;
@@ -291,7 +290,7 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap, 
               <span>{selectedCategory.goal
                 ? `${Math.min(entries.filter(entry => found[entry.id]).length, selectedCategory.goal)} / ${selectedCategory.goal} für 100% · ${entries.filter(entry => found[entry.id]).length} insgesamt gefunden`
                 : selectedCategory.id === "sammlung"
-                  ? `${entries.filter(entry => entry.category !== "cocaine-flamingos" && found[entry.id]).length} normale Sammlungsfunde + ${Math.min(entries.filter(entry => entry.category === "cocaine-flamingos" && found[entry.id]).length, 100)} / 100 Flamingos für 100%`
+                  ? `${entries.filter(entry => "phase4" in entry && entry.phase4?.countsTowardGoal && found[entry.id]).length} zählende Sammlungsfunde für 100% · ${entries.filter(entry => found[entry.id]).length} insgesamt gefunden`
                   : `${entries.filter(entry => found[entry.id]).length} davon gefunden · inklusive Community-Hinweisen`}</span>
             </div>
             <div className="explorationFilters">
@@ -361,6 +360,9 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap, 
                           {found[entry.id] ? "✓ Gefunden" : "Noch offen"}
                         </span>
                       </div>
+                      {"phase4" in entry && warningLabel(entry.phase4) && (
+                        <span className="communityPendingTag">{warningLabel(entry.phase4)}</span>
+                      )}
                       {entry.status === "community" && (entry as LocationEntry & { communityStatus?: string }).communityStatus !== "pending" && (
                         <span className="communityPendingTag">COMMUNITY-GUIDE · NOCH NICHT INGAME GEPRÜFT</span>
                       )}
