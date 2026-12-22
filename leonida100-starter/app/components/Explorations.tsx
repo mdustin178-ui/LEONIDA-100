@@ -17,7 +17,7 @@ type ExplorationCategory = {
 const categories: ExplorationCategory[] = [
   { id: "autos", title: "Autos", icon: "🚘", description: "Besondere und fest auffindbare Fahrzeuge", sourceCategories: ["vehicles"], tone: "cars" },
   { id: "waffen", title: "Waffen", icon: "🔫", description: "Einzigartige Waffen und besondere Ausrüstung", sourceCategories: ["weapons"], tone: "weapons" },
-  { id: "waink-scans", title: "WAiNK-Scans", icon: "📱", description: "Scanbare Objekte und Entdeckungen", sourceCategories: ["waink-scans"], tone: "waink", goal: 100 },
+  { id: "waink-scans", title: "Wainks", icon: "📱", description: "Scanbare Objekte und Entdeckungen", sourceCategories: ["waink-scans"], tone: "waink", goal: 100 },
   { id: "tiere", title: "Tiere", icon: "🦩", description: "Tierarten und besondere Wildtiere", sourceCategories: ["animals"], tone: "animals" },
   { id: "aktivitaeten", title: "Aktivitäten", icon: "🏁", description: "Freizeit, Herausforderungen und Aktivitäten", sourceCategories: ["activities"], tone: "activities" },
   { id: "easter-eggs", title: "Easter Eggs", icon: "👽", description: "Geheimnisse, Anspielungen und versteckte Details", sourceCategories: ["easter-eggs"], tone: "easter" },
