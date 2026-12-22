@@ -774,3 +774,65 @@ body{
   .mainNav button svg{width:16px;height:16px;flex-basis:16px}
   .mainHeader .accountRefined>span:nth-child(2){display:none}
 }
+
+/* Mobile-first navigation refinement: show every destination without horizontal scrolling */
+@media(max-width:700px){
+  .shell{padding:14px 12px 24px}
+  .mainHeader{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:center;
+    gap:10px;
+    padding:4px 0 13px;
+  }
+  .mainHeader .brandLockup{grid-column:1;grid-row:1}
+  .mainHeader .brandLogo{width:clamp(94px,27vw,122px)}
+  .mainHeader .accountRefined{
+    grid-column:2;grid-row:1;
+    justify-self:end;
+    width:auto;
+    min-width:0;
+    padding:6px 7px 6px 9px;
+    gap:6px;
+  }
+  .mainHeader .accountRefined .liveDot{width:6px;height:6px}
+  .mainHeader .accountRefined>span:nth-child(2){display:none}
+  .mainHeader .accountRefined .accountButton{padding:7px 10px;font-size:10px}
+  .mainNav{
+    grid-column:1/-1;
+    grid-row:2;
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:5px;
+    width:100%;
+    max-width:none;
+    overflow:visible;
+    padding:6px;
+    border-radius:17px;
+    justify-content:stretch;
+  }
+  .mainNav button{
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    gap:4px;
+    min-width:0;
+    min-height:58px;
+    padding:7px 3px;
+    border-radius:12px;
+    font-size:9px;
+    line-height:1.15;
+    white-space:normal;
+    text-align:center;
+  }
+  .mainNav button svg{width:19px;height:19px;flex:0 0 19px}
+  .mainNav button span{display:block;max-width:100%;overflow-wrap:anywhere}
+  .mainNav button.selected{box-shadow:0 0 10px rgba(255,30,181,.42),inset 0 1px rgba(255,255,255,.2)}
+}
+@media(max-width:380px){
+  .shell{padding-left:9px;padding-right:9px}
+  .mainNav{gap:4px;padding:5px}
+  .mainNav button{min-height:54px;font-size:8px}
+  .mainHeader .brandLogo{width:94px}
+}
