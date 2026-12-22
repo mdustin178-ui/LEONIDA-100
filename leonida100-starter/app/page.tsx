@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
-import { locations } from "../data/locations";
+import { locations as legacyLocations } from "../data/locations";
+import { enrichLocations, completionStats, warningLabel, mergeFoundProgress } from "../lib/location-adapter";
+const locations = enrichLocations(legacyLocations);
 import { unverifiedLeads } from "../data/unverified-leads";
 import LeonidaMapStudio from "./components/LeonidaMapStudio";
 import Explorations from "./components/Explorations";
@@ -174,8 +176,9 @@ export default function Home() {
       localProgress = {};
     }
     const serverRows = data ?? [];
-    const next: Record<string, boolean> = { ...localProgress };
-    serverRows.forEach(row => { next[row.location_id] = row.found; });
+    const serverProgress: Record<string, boolean> = {};
+    serverRows.forEach(row => { serverProgress[row.location_id] = row.found; });
+    const next = mergeFoundProgress(localProgress, serverProgress);
     setFound(next);
     localStorage.setItem("leonida-progress", JSON.stringify(next));
 
@@ -289,18 +292,13 @@ export default function Home() {
     return matchesCategory && matchesSearch && matchesProgress;
   }), [selected, search, progressFilter, found]);
 
-  const goalCategories = ["waink-scans", "cocaine-flamingos"];
-  const goalProgress = goalCategories.reduce((total, category) => {
-    const foundInGroup = locations.filter(item => item.category === category && found[item.id]).length + approvedCommunity.filter(item => item.category === category && found[item.id]).length;
-    return total + Math.min(foundInGroup, 100);
-  }, 0);
-  const excludedProgressCategories = ["corrections", "shops"];
-  const otherLocations = locations.filter(item => !goalCategories.includes(item.category) && !excludedProgressCategories.includes(item.category));
-  const otherCommunity = approvedCommunity.filter(item => !goalCategories.includes(item.category) && !excludedProgressCategories.includes(item.category));
-  const otherFound = otherLocations.filter(item => found[item.id]).length + otherCommunity.filter(item => found[item.id]).length;
-  const totalEntryCount = otherLocations.length + otherCommunity.length + (goalCategories.length * 100);
-  const foundCount = otherFound + goalProgress;
-  const completion = totalEntryCount ? Math.round(foundCount / totalEntryCount * 100) : 0;
+  // Phase 4: Completion über countsTowardGoal (367), Katalog 403, displayGoal separat in Erkundungen.
+  void approvedCommunity;
+  const stats = completionStats(locations, found);
+  const totalEntryCount = stats.goalCount;
+  const catalogCount = stats.catalogCount;
+  const foundCount = stats.foundCount;
+  const completion = stats.completion;
 
   return (
     <>
@@ -349,7 +347,7 @@ export default function Home() {
           <div>
             <small>Gefundene Orte</small>
             <strong>{foundCount} / {totalEntryCount}</strong>
-            <span>dein persönlicher Katalog</span>
+            <span>{totalEntryCount} Completion-Ziele · {catalogCount} Fundorte</span>
           </div>
           <div>
             <small>Konto & Synchronisierung</small>
@@ -359,7 +357,7 @@ export default function Home() {
           <div className="completionStat">
             <small>100% Fortschritt</small>
             <strong>{completion}%</strong>
-            <span>abgeschlossene bestätigte Einträge im Katalog</span>
+            <span>Completion-Ziele, Katalog {catalogCount} Fundorte</span>
           </div>
         </section>
 
@@ -379,7 +377,7 @@ export default function Home() {
               <div>
                 <span className="sectionKicker">02 / DEINE SAMMLUNG</span>
                 <h2>Fundorte & Entdeckungen</h2>
-                <p className="hint">{visible.length} von {locations.length} Einträgen · sortiert nach Kategorien</p>
+                <p className="hint">{visible.length} von {locations.length} Fundorten · {totalEntryCount} Completion-Ziele</p>
               </div>
               <div className="progressPills">
                 <button className={progressFilter === "all" ? "selected" : ""} onClick={() => setProgressFilter("all")}>Alle</button>
@@ -404,10 +402,10 @@ export default function Home() {
                   <article className={found[item.id] ? "locationCard done" : "locationCard"} key={item.id}>
                     <div className="locationTop">
                       <span className="categoryTag">{categoryNames[item.category] ?? item.category}</span>
-                      <span className={item.status === "community" ? "verifiedTag communitySourceTag" : "verifiedTag"}>{item.status === "community" ? "Community-Guide · noch nicht ingame geprüft" : "✓ Bestätigt"}</span>
+                      <span className={item.status === "community" ? "verifiedTag communitySourceTag" : "verifiedTag"}>{warningLabel(item.phase4) ?? (item.status === "community" ? "Community-Guide · noch nicht ingame geprüft" : "✓ Bestätigt")}</span>
                     </div>
                     <h3>{item.title}</h3>
-                    <p className="region">📍 {item.region}</p>
+                    <p className="region">📍 {item.region}{item.phase4 ? ` · ${item.phase4.subcategoryDe}` : ""}{item.phase4 && !item.phase4.countsTowardGoal ? " · zählt vorläufig nicht zum Completion-Ziel" : ""}</p>
                     <p>{item.locationDetail}</p>
                     <details>
                       <summary>Fundanleitung & Prüfdetails</summary>
@@ -417,6 +415,8 @@ export default function Home() {
                       {item.firstSeenDate && <p className="sourceMeta"><b>Erstveröffentlicht / aktualisiert:</b> {item.firstSeenDate}</p>}
                       <p className="sourceMeta"><b>Zuletzt geprüft:</b> {item.checkedAt}</p>
                       {item.mapX !== null && item.mapY !== null && <p className="sourceMeta"><b>Kartenkoordinaten:</b> X {item.mapX}, Y {item.mapY}</p>}
+                      {item.phase4 && <p className="sourceMeta"><b>Koordinatenquelle:</b> {item.phase4.coordinateSource} · <b>Positionsgenauigkeit:</b> {item.phase4.positionAccuracy}</p>}
+                      {item.phase4?.titleChanged && <p className="sourceMeta"><b>Alter Titel:</b> {item.phase4.aliases.join(", ")}</p>}
                     </details>
                     <div className="cardActions">
                       <span>{found[item.id] ? "Als gefunden markiert" : "Noch offen"}</span>
@@ -451,7 +451,7 @@ export default function Home() {
             <div className="progressHero">
               <div className="progressHeroNumber">{completion}<span>%</span></div>
               <div className="progressHeroCopy">
-                <b>{foundCount} von {totalEntryCount} Einträgen erledigt</b>
+                <b>{foundCount} von {totalEntryCount} Completion-Zielen erledigt · {catalogCount} Fundorte im Katalog</b>
                 <span>Der Fortschritt bezieht sich auf den LEONIDA-Katalog, nicht auf den internen GTA-VI-Spielstand.</span>
               </div>
               <div className="progressTrack"><i style={{ width: completion + "%" }} /></div>
@@ -459,7 +459,7 @@ export default function Home() {
             <div className="progressSummaryGrid">
               <div><small>Erledigt</small><strong>{foundCount}</strong></div>
               <div><small>Noch offen</small><strong>{Math.max(0, totalEntryCount - foundCount)}</strong></div>
-              <div><small>Kataloggröße</small><strong>{totalEntryCount}</strong></div>
+              <div><small>Completion-Ziele / Fundorte</small><strong>{totalEntryCount} / {catalogCount}</strong></div>
             </div>
             <button onClick={() => setTab("fundorte")}>Fundorte anzeigen</button>
           </section>
@@ -474,7 +474,7 @@ export default function Home() {
             <div className="achievementGrid">
               {[
                 { id: "first-25", icon: "🏁", title: "25 Entdeckungen", description: "Markiere 25 Einträge als gefunden.", done: foundCount >= 25, value: Math.min(foundCount, 25), target: 25 },
-                { id: "category-complete", icon: "🏆", title: "Kategorie abgeschlossen", description: "Schließe eine Kategorie vollständig ab.", done: categories.some(([categoryId]) => { const items = locations.filter(item => item.category === categoryId); return items.length > 0 && items.every(item => found[item.id]); }), value: categories.filter(([categoryId]) => { const items = locations.filter(item => item.category === categoryId); return items.length > 0 && items.every(item => found[item.id]); }).length, target: 1 },
+                { id: "category-complete", icon: "🏆", title: "Kategorie abgeschlossen", description: "Schließe eine Kategorie vollständig ab.", done: categories.some(([categoryId]) => { const items = locations.filter(item => item.category === categoryId && item.phase4?.countsTowardGoal); return items.length > 0 && items.every(item => found[item.id]); }), value: categories.filter(([categoryId]) => { const items = locations.filter(item => item.category === categoryId && item.phase4?.countsTowardGoal); return items.length > 0 && items.every(item => found[item.id]); }).length, target: 1 },
                 { id: "halfway", icon: "🌴", title: "Halbzeit", description: "Erreiche 50 Prozent Katalogfortschritt.", done: completion >= 50, value: Math.min(completion, 50), target: 50 },
                 { id: "one-hundred", icon: "💯", title: "LEONIDA 100%", description: "Schließe den gesamten aktuellen Katalog ab.", done: completion === 100, value: completion, target: 100 }
               ].map(achievement => (
