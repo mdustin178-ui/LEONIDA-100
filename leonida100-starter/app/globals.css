@@ -1176,3 +1176,74 @@ body{
   .explorationCategoryTitle b{font-size:10px}
   .explorationCategoryTitle span{width:21px;height:21px}
 }
+
+
+/* LEONIDA 100 — cinematic exploration cards */
+.explorationsPage{
+  position:relative; isolation:isolate; overflow:hidden;
+  border:1px solid #8e3b91;
+  border-radius:0;
+  padding:clamp(16px,2.4vw,28px);
+  background:
+    radial-gradient(ellipse at 50% 0%,#ff4bb744,transparent 46%),
+    linear-gradient(145deg,#24102fef,#100d20f5 58%,#160d27f5);
+  box-shadow:0 20px 60px #0008,0 0 34px #ff39c522;
+}
+.explorationsPage:before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+  background:radial-gradient(ellipse at 8% 18%,#9a2c9b55,transparent 35%),radial-gradient(ellipse at 92% 78%,#ed399b38,transparent 38%);
+}
+.explorationsHeading{
+  position:relative;min-height:150px;align-items:center;padding:24px clamp(18px,3vw,42px);
+  border-bottom:2px solid #ff3fc9;
+  background:linear-gradient(90deg,#10091bdc,#1b0c2db0 48%,#10091bdc),radial-gradient(ellipse at 65% 30%,#e54c9e88,transparent 58%);
+  box-shadow:0 12px 30px #0006;
+}
+.explorationsHeading:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,transparent 55%,#090713aa)}
+.explorationsHeading>div,.explorationsHeading>button{position:relative;z-index:1}
+.explorationsHeading .sectionKicker{color:#ff83d8;font-size:9px;letter-spacing:.24em;font-weight:900}
+.explorationsHeading h2{font:italic 900 clamp(34px,4.8vw,58px)/.95 Arial,sans-serif;letter-spacing:-.055em;text-shadow:0 0 22px #ff42c9a8}
+.explorationsHeading p{color:#fff;font-size:12px;font-weight:650}
+.explorationCategoryGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.explorationCategoryCard{
+  position:relative;border:1px solid #ff56d7;border-radius:14px;
+  background:linear-gradient(180deg,#1b0828,#11091b);
+  box-shadow:0 0 0 1px #ff43c933,0 0 16px #fa35c866,0 12px 26px #0008;
+  transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;
+}
+.explorationCategoryCard:hover{
+  transform:translateY(-4px) scale(1.012);border-color:#ffb1ed;
+  box-shadow:0 0 0 1px #ff79df,0 0 25px #ff38ceaa,0 16px 34px #0009;
+}
+.explorationCategoryArtwork{
+  min-height:0;aspect-ratio:1.62/1;background:#170c25;overflow:hidden;
+}
+.explorationCategoryArtwork:before{display:none}
+.explorationCategoryArtwork:after{height:28%;background:linear-gradient(180deg,transparent,#10071966)}
+.explorationCategoryImage{
+  position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;
+  filter:saturate(1.12) contrast(1.04);transition:transform .45s ease,filter .45s ease;
+}
+.explorationCategoryCard:hover .explorationCategoryImage{transform:scale(1.055);filter:saturate(1.22) contrast(1.07)}
+.explorationArtworkWord{display:none}
+.explorationCategoryInfo{
+  padding:11px 13px 12px;
+  background:linear-gradient(105deg,#200626,#16091f 65%,#220a2a);
+  border-top:1px solid #ff52d4;
+}
+.explorationCategoryTitle b{font:italic 900 clamp(13px,1.15vw,17px) Arial,sans-serif;text-shadow:0 1px 9px #ff4dc866}
+.explorationCategoryTitle span{
+  display:grid;place-items:center;width:27px;height:27px;border:2px solid #ff3fc9;border-radius:50%;
+  color:#ff7cdd;font-size:16px;box-shadow:0 0 10px #ff36c977;
+}
+.explorationCategoryInfo>p{display:none}
+.explorationCategoryMeta{justify-content:center;margin-top:3px;color:#fff;font-size:10px;font-weight:800}
+.explorationCategoryMeta strong{color:#fff;font-size:10px}
+.explorationMiniTrack{height:3px;margin-top:7px;background:#56304f}
+.explorationMiniTrack i{background:linear-gradient(90deg,#ff35c7,#ff9bdc,#ffc16b)}
+.explorationTone-cars .explorationCategoryArtwork,.explorationTone-weapons .explorationCategoryArtwork,
+.explorationTone-waink .explorationCategoryArtwork,.explorationTone-animals .explorationCategoryArtwork,
+.explorationTone-activities .explorationCategoryArtwork,.explorationTone-easter .explorationCategoryArtwork,
+.explorationTone-collection .explorationCategoryArtwork{background:#160b22}
+@media(max-width:900px){.explorationCategoryGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.explorationsHeading{min-height:125px}}
+@media(max-width:520px){.explorationsPage{padding:10px}.explorationCategoryGrid{gap:9px}.explorationCategoryInfo{padding:9px}.explorationCategoryTitle b{font-size:12px}.explorationCategoryMeta{font-size:9px}.explorationsHeading{padding:18px 14px}}
