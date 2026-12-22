@@ -4,7 +4,7 @@ import { goalGroupContribution, warningLabel } from "./location-adapter";
 /**
  * Map Core (ChatGPT-Abstimmung 22.12.2026): gemeinsame, rendererunabhängige
  * Karten-Datenschicht für alle Ansichten (Ingame 2D, GTA-V-Style, Satellit,
- * Atlas 2D, 3D Explorer). Eine Datenbasis, keine getrennten Listen und keine
+ * Atlas 2D, 3D Beta). Eine Datenbasis, keine getrennten Listen und keine
  * abweichenden Zählregeln:
  * - 403 Katalog-Einträge, 399 eligible, 367 Completion-Nenner über den
  *   Any-100-Deckel (WAiNK/Flamingos je min(gefunden, 100), siehe Adapter).
@@ -25,7 +25,7 @@ export const MAP_VIEWS: { id: MapViewId; label: string; internalPath: string | n
   { id: "gtav", label: "GTA-V-Style", internalPath: null },
   { id: "satellite", label: "Satellit 2D", internalPath: null, placeholder: true },
   { id: "atlas", label: "Atlas 2D", internalPath: "/atlas/index.html" },
-  { id: "explorer3d", label: "3D Explorer", internalPath: "/atlas/index.html?view=3d" },
+  { id: "explorer3d", label: "3D Beta", internalPath: "/atlas/index.html?view=3d" },
 ];
 
 export const MAP_ATTRIBUTION = [

@@ -177,7 +177,7 @@ check("Map Core: eine Datenbasis 403/399/367", mapCore.includes("catalogCount") 
 check("Map Core: nur belegte Koordinaten als Marker (374)", mapCore.includes("entry.mapX === null") && count(m => m.coordinates.x !== null) === 374);
 check("Map Core: Cluster + Suche/Filter + Fokus", mapCore.includes("clusterMapEntries") && mapCore.includes("filterMapEntries") && mapStudio.includes("mapSearchResults"));
 check("Map Core: Warnungen + coordinateSource am Marker", mapCore.includes("warningLabel") && mapCore.includes("coordinateSource"));
-check("Ansichten: Ingame/GTA-V/Satellit/Atlas/3D intern", ["Ingame 2D", "GTA-V-Style", "Satellit 2D", "Atlas 2D", "3D Explorer"].every(label => mapCore.includes(label)) && mapCore.includes('"/atlas/index.html?view=3d"'));
+check("Ansichten: Ingame/GTA-V/Satellit/Atlas/3D intern", ["Ingame 2D", "GTA-V-Style", "Satellit 2D", "Atlas 2D", "3D Beta"].every(label => mapCore.includes(label)) && mapCore.includes('"/atlas/index.html?view=3d"'));
 check("GTA-V-Style intern auf denselben Tiles", mapStudio.includes("sepia(0.55)"));
 check("Zoom-Buttons + Pinch vorhanden", mapStudio.includes("mapZoomControls") && mapStudio.includes("pinchDistance"));
 check("Fundort direkt auf Karte abhakbar", mapStudio.includes("onToggleFound(selectedLive.id)"));
