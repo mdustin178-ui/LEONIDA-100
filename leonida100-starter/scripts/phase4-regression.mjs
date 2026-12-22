@@ -3,6 +3,7 @@ const meta = ["../data/phase4-meta-a.json","../data/phase4-meta-b.json"].flatMap
 const explorations = readFileSync(new URL("../app/components/Explorations.tsx", import.meta.url), "utf8");
 const adapter = readFileSync(new URL("../lib/location-adapter.ts", import.meta.url), "utf8");
 const page = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
+const mapStudio = readFileSync(new URL("../app/components/LeonidaMapStudio.tsx", import.meta.url), "utf8");
 let pass = 0, fail = 0;
 const check = (name, ok) => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${name}`); };
 check("403 Einträge", meta.length === 403);
@@ -52,5 +53,14 @@ check("displayGoal-Deckelung nur zentral im Adapter", adapter.includes("Math.min
   check("Kategorie-Anzeige gedeckelt (Aktivitäten 115>70)", displayFound(115, 70) === 70);
   check("Kategorie-Anzeige ungedeckelt unter Ziel", displayFound(12, 80) === 12);
 }
+
+// --- Harte Regel Dustin 22.12.2026: alles intern / self-hosted ---
+// Browser lädt Karten nur über eigene Pfade; keine externen Karten-Webseiten,
+// keine Karten-iFrames, keine fremden Tile-/CDN-URLs im Client-Code.
+check("Karte: kein iFrame im Client", !/<iframe/i.test(page + explorations + mapStudio));
+check("Karte: Tiles über eigenen /api/map-Pfad", mapStudio.includes("`/api/map/ingame/day/"));
+check("Karte: Atlas über eigenen /atlas-Pfad", mapStudio.includes('"/atlas/index.html"'));
+check("Karte: keine externen Karten-URLs im Client", !/https?:\/\/(?!…)/.test(mapStudio));
+check("Satellit nur Platzhalter/Lizenzklärung", mapStudio.includes("Satellitenansicht in Vorbereitung") && mapStudio.includes("Freigabe für eine eigene Bildkachel-Auslieferung wird noch geklärt"));
 console.log(`\n${pass} bestanden, ${fail} fehlgeschlagen`);
 process.exit(fail ? 1 : 0);
