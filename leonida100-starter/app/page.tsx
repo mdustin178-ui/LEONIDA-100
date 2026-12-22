@@ -80,10 +80,12 @@ export default function Home() {
         const row = (payload.new ?? payload.old) as { id?: string; category?: string; status?: string };
         if (!row.id) return;
         setApprovedCommunity(current => {
+          const rowId = row.id;
+          if (!rowId) return current;
           if (payload.eventType === "DELETE" || row.status !== "verified") {
-            return current.filter(item => item.id !== row.id);
+            return current.filter(item => item.id !== rowId);
           }
-          return current.some(item => item.id === row.id) ? current : [...current, { id: row.id, category: row.category ?? "" }];
+          return current.some(item => item.id === rowId) ? current : [...current, { id: rowId, category: row.category ?? "" }];
         });
       })
       .subscribe();
