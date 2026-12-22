@@ -836,3 +836,31 @@ body{
   .mainNav button{min-height:54px;font-size:8px}
   .mainHeader .brandLogo{width:94px}
 }
+
+/* Mobile intro: show the complete 16:9 artwork instead of cropping the logo */
+@media(max-width:700px){
+  .leonidaIntro{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    box-sizing:border-box;
+    background:#080713;
+  }
+  .introFullImage{
+    width:100%;
+    height:auto;
+    max-height:100%;
+    object-fit:contain;
+    object-position:center center;
+  }
+  /* Keep the animated fill aligned with the progress track in the artwork */
+  .introProgressTrack{
+    width:38vw;
+    height:9px;
+    bottom:calc(50% - 17.8vw);
+  }
+}
+@media(max-width:380px){
+  .introProgressTrack{width:42vw;height:8px}
+}
