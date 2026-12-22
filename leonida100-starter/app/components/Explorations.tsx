@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { LocationEntry } from "../../data/locations";
-import { warningLabel, categoryProgress, type EnrichedLocation } from "../../lib/location-adapter";
+import { warningLabel, coordinateLabel, categoryProgress, FLAMINGO_CONFLICT_IDS, FLAMINGO_CONFLICT_NOTE, type EnrichedLocation } from "../../lib/location-adapter";
 import { supabase } from "../../lib/supabase";
 
 type ExplorationCategory = {
@@ -159,11 +159,11 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap, 
     });
   }, [entries, query, filter, found]);
 
-  // Review-Fix: einheitlicher Kategorie-Fortschritt für alle Kategorien.
-  // Zählende Funde immer über countsTowardGoal; displayGoal ist eine separate
-  // Anzeige (30/100/50/60/70/25/80, unverändert) und wird für alle Kategorien
-  // gleich gedeckelt. Verifizierte Community-Funde werden getrennt gezählt und
-  // ändern weder Completion-Nenner noch Anzeigeziel (Regel: location-adapter.ts).
+  // Einheitlicher Kategorie-Fortschritt: eligible-Semantik inkl.
+  // Any-100-Deckel (WAiNK/Flamingos je min(gefunden, 100)); displayGoal ist
+  // eine separate Anzeige (30/100/50/60/70/25/80, unverändert) und wird für
+  // alle Kategorien gleich gedeckelt. Community-Funde getrennt gezählt
+  // (Regel: location-adapter.ts).
   function progressFor(category: ExplorationCategory) {
     const curated = locations.filter(entry => category.sourceCategories.includes(entry.category));
     const verifiedCommunity = communityEntries
@@ -350,8 +350,14 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap, 
                           {found[entry.id] ? "✓ Gefunden" : "Noch offen"}
                         </span>
                       </div>
-                      {"phase4" in entry && warningLabel(entry.phase4) && (
-                        <span className="communityPendingTag">{warningLabel(entry.phase4)}</span>
+                      {"meta" in entry && warningLabel(entry.meta) && (
+                        <span className="communityPendingTag">{warningLabel(entry.meta)}</span>
+                      )}
+                      {"meta" in entry && coordinateLabel(entry.meta) && (
+                        <span className="communityPendingTag">{coordinateLabel(entry.meta)}</span>
+                      )}
+                      {(FLAMINGO_CONFLICT_IDS as readonly string[]).includes(entry.id) && (
+                        <span className="communityPendingTag">{FLAMINGO_CONFLICT_NOTE}</span>
                       )}
                       {entry.status === "community" && (entry as LocationEntry & { communityStatus?: string }).communityStatus !== "pending" && (
                         <span className="communityPendingTag">COMMUNITY-GUIDE · NOCH NICHT INGAME GEPRÜFT</span>
@@ -368,10 +374,10 @@ export default function Explorations({ locations, found, onToggle, onShowOnMap, 
                       )}
                       {exactMapPoint ? (
                         <button className="explorationMapButton" onClick={() => onShowOnMap(entry)}>
-                          ◎ Auf Karte anzeigen {mapRadius ? "· Fundgebiet" : "· Exakter Fundort"}
+                          ◎ Auf Karte anzeigen {entry.mapPrecision === "area" || mapRadius ? "· Fundgebiet (area)" : "· Exakter Pin (exact)"}
                         </button>
                       ) : (
-                        <div className="explorationMapPending">Kartenposition noch nicht verlässlich hinterlegt – kein erfundener Marker.</div>
+                        <div className="explorationMapPending">Position offen – keine belegte Koordinate, kein erfundener Marker.</div>
                       )}
                     </div>
                     <div className="explorationEntryAction">

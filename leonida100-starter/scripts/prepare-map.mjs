@@ -119,6 +119,13 @@ async function main() {
     runtimePath: "/map/ingame/day/{z}/{z},{y},{x}.webp",
   };
   await writeFile(join(ROOT, "public", "map", "manifest.json"), JSON.stringify(manifest, null, 2));
+  // Manifest + Lizenz zusätzlich getrackt ablegen (public/map ist gitignored),
+  // damit Pin/Lizenz/Attribution im Repo nachvollziehbar bleiben.
+  const trackedDir = join(ROOT, "third-party", "open-gta6-map");
+  await mkdir(trackedDir, { recursive: true });
+  await writeFile(join(trackedDir, "manifest.json"), JSON.stringify(manifest, null, 2));
+  const { copyFile } = await import("node:fs/promises");
+  await copyFile(licensePath, join(trackedDir, "LICENSE.txt"));
   console.log(`[LEONIDA] Map vendored: ${tiles.length} tiles, ${(bytes / 1048576).toFixed(1)} MiB (${downloaded} downloaded). Runtime serves tiles from this domain only.`);
 }
 

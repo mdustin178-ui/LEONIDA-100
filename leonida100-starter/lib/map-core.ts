@@ -1,16 +1,16 @@
 import type { EnrichedLocation } from "./location-adapter";
-import { warningLabel } from "./location-adapter";
+import { goalGroupContribution, warningLabel } from "./location-adapter";
 
 /**
  * Map Core (ChatGPT-Abstimmung 22.12.2026): gemeinsame, rendererunabhängige
  * Karten-Datenschicht für alle Ansichten (Ingame 2D, GTA-V-Style, Satellit,
  * Atlas 2D, 3D Explorer). Eine Datenbasis, keine getrennten Listen und keine
  * abweichenden Zählregeln:
- * - 403 Katalog-Einträge, 367 Completion-Ziele (countsTowardGoal).
- * - Nur quellenbelegte Koordinaten werden als Marker gezeigt (Phase 4: 88;
- *   Phase-5-Paket: 374/403, Integration dockt über die Meta-Felder an);
- *   Einträge ohne belegte Koordinate bleiben unmapped und werden nicht
- *   geschätzt oder erfunden.
+ * - 403 Katalog-Einträge, 399 eligible, 367 Completion-Nenner über den
+ *   Any-100-Deckel (WAiNK/Flamingos je min(gefunden, 100), siehe Adapter).
+ * - Nur quellenbelegte Koordinaten werden als Marker gezeigt (Phase 5:
+ *   374/403); 29 Einträge ohne belegte Koordinate bleiben unmapped
+ *   ("Position offen") und werden nicht geschätzt oder erfunden.
  * - Warnungen (duplicate_suspect/unclear), coordinateSource und Genauigkeit
  *   reisen mit jedem Marker.
  * - Harte Regel Dustin: alles intern/self-hosted. Tiles liegen unter
@@ -31,6 +31,8 @@ export const MAP_VIEWS: { id: MapViewId; label: string; internalPath: string | n
 export const MAP_ATTRIBUTION = [
   "Map data: Open GTA 6 Map (fbritoferreira) — CC BY 4.0",
   "GTA VI Map Tiles (CC BY 4.0) — GTADB / map.gtadb.org",
+  "Location data: GTA6Help (eigene Daten) — CC BY 4.0",
+  "Location data: GTAVIMap by jeanropke",
   "Leonida Atlas 0.8.7 — AGPL-3.0-only",
 ] as const;
 
@@ -71,15 +73,18 @@ export type MapEntry = {
   warning: string | null;
   coordinateSource: string;
   positionAccuracy: string;
-  /** Phase 5: Sicherheit der Koordinate (hoch/mittel-hoch/mittel/…). */
+  /** Phase 5: Sicherheit der Koordinate, getrennt von der Präzision. */
   coordinateConfidence: string;
   coordinateSourceName: string;
+  coordinateMatchMethod: string;
   completenessTier: string;
+  duplicateNote: string;
 };
 
 export type MapCatalogStats = {
   catalogCount: number;
   goalCount: number;
+  eligibleCount: number;
   mappedCount: number;
   unmappedCount: number;
   mappedFoundCount: number;
@@ -98,28 +103,31 @@ export function buildMapEntries(
       id: entry.id,
       title: entry.title,
       category: entry.category,
-      subcategory: entry.phase4?.subcategoryDe ?? "",
+      subcategory: entry.meta?.subcategoryDe ?? "",
       region: entry.region,
       x: entry.mapX,
       y: entry.mapY,
-      precision: entry.phase4?.coordinatePrecision === "area" ? "area" : entry.mapPrecision ?? "exact",
+      precision: entry.meta?.coordinatePrecision ?? entry.mapPrecision ?? "exact",
       radius: entry.mapRadius ?? null,
       found: !!found[entry.id],
-      countsTowardGoal: !!entry.phase4?.countsTowardGoal,
-      existenceStatus: entry.phase4?.existenceStatus ?? entry.status,
-      warning: warningLabel(entry.phase4),
-      coordinateSource: entry.phase4?.coordinateSource ?? "",
-      positionAccuracy: entry.phase4?.positionAccuracy ?? "",
-      coordinateConfidence: entry.phase4?.coordinateConfidence ?? "",
-      coordinateSourceName: entry.phase4?.coordinateSourceName ?? "",
-      completenessTier: entry.phase4?.completenessTier ?? "",
+      countsTowardGoal: !!entry.meta?.countsTowardGoal,
+      existenceStatus: entry.meta?.existenceStatus ?? entry.status,
+      warning: warningLabel(entry.meta),
+      coordinateSource: entry.meta?.coordinateSource ?? "",
+      positionAccuracy: entry.meta?.positionAccuracy ?? "",
+      coordinateConfidence: entry.meta?.coordinateConfidence ?? "",
+      coordinateSourceName: entry.meta?.coordinateSourceName ?? "",
+      coordinateMatchMethod: entry.meta?.coordinateMatchMethod ?? "",
+      completenessTier: entry.meta?.completenessTier ?? "",
+      duplicateNote: entry.meta?.duplicateNote ?? "",
     });
   }
   return {
     entries,
     stats: {
       catalogCount: locations.length,
-      goalCount: locations.filter(l => l.phase4?.countsTowardGoal).length,
+      goalCount: goalGroupContribution(locations, found).goalCount,
+      eligibleCount: locations.filter(l => l.meta?.countsTowardGoal).length,
       mappedCount: entries.length,
       unmappedCount: locations.length - entries.length,
       mappedFoundCount: entries.filter(e => e.found).length,
@@ -142,7 +150,7 @@ export function filterMapEntries(
     if (filter === "open" && entry.found) return false;
     if (filter === "done" && !entry.found) return false;
     if (filter === "warnings" && !entry.warning) return false;
-    if (filter === "confidence" && !["mittel", "niedrig"].includes(entry.coordinateConfidence)) return false;
+    if (filter === "confidence" && !["mittel", "mittel-hoch"].includes(entry.coordinateConfidence)) return false;
     if (!q) return true;
     return [entry.title, entry.region, entry.subcategory, entry.category]
       .some(value => value.toLowerCase().includes(q));

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
 import { locations as legacyLocations } from "../data/locations";
-import { enrichLocations, completionStats, warningLabel, mergeFoundProgress } from "../lib/location-adapter";
+import { enrichLocations, completionStats, warningLabel, coordinateLabel, mergeFoundProgress, FLAMINGO_CONFLICT_IDS, FLAMINGO_CONFLICT_NOTE } from "../lib/location-adapter";
 const locations = enrichLocations(legacyLocations);
 import { unverifiedLeads } from "../data/unverified-leads";
 import LeonidaMapStudio from "./components/LeonidaMapStudio";
@@ -56,6 +56,13 @@ export default function Home() {
   const [introVisible, setIntroVisible] = useState(true);
 
   useEffect(() => {
+    // Lade-Splash nur einmal pro Sitzung, nicht bei jeder Rückkehr
+    // (z. B. aus Atlas/3D zurück zur Hauptseite).
+    if (window.sessionStorage.getItem("leonida-intro-seen")) {
+      setIntroVisible(false);
+      return;
+    }
+    window.sessionStorage.setItem("leonida-intro-seen", "1");
     const timer = window.setTimeout(() => setIntroVisible(false), 3500);
     return () => window.clearTimeout(timer);
   }, []);
@@ -292,10 +299,10 @@ export default function Home() {
     return matchesCategory && matchesSearch && matchesProgress;
   }), [selected, search, progressFilter, found]);
 
-  // Phase 4 Review-Fix: Completion über countsTowardGoal (367), Katalog 403.
-  // Verifizierte Community-Einträge werden getrennt ausgewiesen und ändern den
-  // 367er Nenner nicht, bis sie kuratiert in den Katalog aufgenommen werden
-  // (verbindliche Regel in lib/location-adapter.ts).
+  // Phase 5: Completion-Nenner 367 über Any-100-Deckel (WAiNK/Flamingos je
+  // min(gefunden, 100) + 167 übrige), 399 eligible, Katalog 403, Koordinaten
+  // 374/29. Verifizierte Community-Einträge werden getrennt ausgewiesen und
+  // ändern den 367er Nenner nicht (Regel in lib/location-adapter.ts).
   const stats = completionStats(locations, found, approvedCommunity);
   const totalEntryCount = stats.goalCount;
   const catalogCount = stats.catalogCount;
@@ -349,7 +356,7 @@ export default function Home() {
           <div>
             <small>Gefundene Orte</small>
             <strong>{foundCount} / {totalEntryCount}</strong>
-            <span>{totalEntryCount} Completion-Ziele · {catalogCount} Fundorte{stats.communityCount > 0 ? ` · +${stats.communityCount} Community-Funde (${stats.communityFoundCount} gefunden)` : ""}</span>
+            <span>{totalEntryCount} Completion-Ziele (Any-100-Deckel) · {catalogCount} Fundorte · {stats.mappedCount} mit Koordinate, {stats.unmappedCount} Position offen{stats.communityCount > 0 ? ` · +${stats.communityCount} Community-Funde (${stats.communityFoundCount} gefunden)` : ""}</span>
           </div>
           <div>
             <small>Konto & Synchronisierung</small>
@@ -404,10 +411,12 @@ export default function Home() {
                   <article className={found[item.id] ? "locationCard done" : "locationCard"} key={item.id}>
                     <div className="locationTop">
                       <span className="categoryTag">{categoryNames[item.category] ?? item.category}</span>
-                      <span className={item.status === "community" ? "verifiedTag communitySourceTag" : "verifiedTag"}>{warningLabel(item.phase4) ?? (item.status === "community" ? "Community-Guide · noch nicht ingame geprüft" : "✓ Bestätigt")}</span>
+                      <span className={item.status === "community" ? "verifiedTag communitySourceTag" : "verifiedTag"}>{warningLabel(item.meta) ?? (item.status === "community" ? "Community-Guide · noch nicht ingame geprüft" : "✓ Bestätigt")}</span>
                     </div>
                     <h3>{item.title}</h3>
-                    <p className="region">📍 {item.region}{item.phase4 ? ` · ${item.phase4.subcategoryDe}` : ""}{item.phase4 && !item.phase4.countsTowardGoal ? " · zählt vorläufig nicht zum Completion-Ziel" : ""}</p>
+                    <p className="region">📍 {item.region}{item.meta ? ` · ${item.meta.subcategoryDe}` : ""}{item.meta && !item.meta.countsTowardGoal ? " · zählt nicht zum Completion-Ziel" : ""}</p>
+                    {coordinateLabel(item.meta) && <p className="sourceMeta"><b>Koordinate:</b> {coordinateLabel(item.meta)}</p>}
+                    {(FLAMINGO_CONFLICT_IDS as readonly string[]).includes(item.id) && <p className="sourceMeta">{FLAMINGO_CONFLICT_NOTE}</p>}
                     <p>{item.locationDetail}</p>
                     <details>
                       <summary>Fundanleitung & Prüfdetails</summary>
@@ -417,8 +426,11 @@ export default function Home() {
                       {item.firstSeenDate && <p className="sourceMeta"><b>Erstveröffentlicht / aktualisiert:</b> {item.firstSeenDate}</p>}
                       <p className="sourceMeta"><b>Zuletzt geprüft:</b> {item.checkedAt}</p>
                       {item.mapX !== null && item.mapY !== null && <p className="sourceMeta"><b>Kartenkoordinaten:</b> X {item.mapX}, Y {item.mapY}</p>}
-                      {item.phase4 && <p className="sourceMeta"><b>Koordinatenquelle:</b> {item.phase4.coordinateSource} · <b>Positionsgenauigkeit:</b> {item.phase4.positionAccuracy}</p>}
-                      {item.phase4?.titleChanged && <p className="sourceMeta"><b>Alter Titel:</b> {item.phase4.aliases.join(", ")}</p>}
+                      {item.meta && <p className="sourceMeta"><b>Koordinatenquelle:</b> {item.meta.coordinateSourceName ?? item.meta.coordinateSource} · <b>Präzision:</b> {item.meta.coordinatePrecision} · <b>Sicherheit:</b> {item.meta.coordinateConfidence}</p>}
+                      {item.meta?.coordinateMatchMethod && <p className="sourceMeta"><b>Zuordnung:</b> {item.meta.coordinateMatchMethod}</p>}
+                      {item.meta?.coordinateOpenReason && <p className="sourceMeta"><b>Position offen:</b> {item.meta.coordinateOpenReason}</p>}
+                      {item.meta?.duplicateNote && <p className="sourceMeta"><b>Duplikat-/Merge-Vorschlag (nicht ausgeführt):</b> {item.meta.duplicateNote}</p>}
+                      {item.meta?.titleChanged && <p className="sourceMeta"><b>Alter Titel:</b> {item.meta.aliases.join(", ")}</p>}
                     </details>
                     <div className="cardActions">
                       <span>{found[item.id] ? "Als gefunden markiert" : "Noch offen"}</span>
@@ -476,7 +488,7 @@ export default function Home() {
             <div className="achievementGrid">
               {[
                 { id: "first-25", icon: "🏁", title: "25 Entdeckungen", description: "Markiere 25 Einträge als gefunden.", done: foundCount >= 25, value: Math.min(foundCount, 25), target: 25 },
-                { id: "category-complete", icon: "🏆", title: "Kategorie abgeschlossen", description: "Schließe eine Kategorie vollständig ab.", done: categories.some(([categoryId]) => { const items = locations.filter(item => item.category === categoryId && item.phase4?.countsTowardGoal); return items.length > 0 && items.every(item => found[item.id]); }), value: categories.filter(([categoryId]) => { const items = locations.filter(item => item.category === categoryId && item.phase4?.countsTowardGoal); return items.length > 0 && items.every(item => found[item.id]); }).length, target: 1 },
+                { id: "category-complete", icon: "🏆", title: "Kategorie abgeschlossen", description: "Schließe eine Kategorie vollständig ab.", done: categories.some(([categoryId]) => { const items = locations.filter(item => item.category === categoryId && item.meta?.countsTowardGoal); return items.length > 0 && items.every(item => found[item.id]); }), value: categories.filter(([categoryId]) => { const items = locations.filter(item => item.category === categoryId && item.meta?.countsTowardGoal); return items.length > 0 && items.every(item => found[item.id]); }).length, target: 1 },
                 { id: "halfway", icon: "🌴", title: "Halbzeit", description: "Erreiche 50 Prozent Katalogfortschritt.", done: completion >= 50, value: Math.min(completion, 50), target: 50 },
                 { id: "one-hundred", icon: "💯", title: "LEONIDA 100%", description: "Schließe den gesamten aktuellen Katalog ab.", done: completion === 100, value: completion, target: 100 }
               ].map(achievement => (
@@ -545,6 +557,7 @@ export default function Home() {
         <footer className="footerRefined">
           <span className="footerBrand">LEONIDA 100%</span>
           <span>Inoffizielles Fanprojekt · Nicht mit Rockstar Games oder Take-Two verbunden.</span>
+          <span>Location data: GTAVIMap by jeanropke · GTA6Help / Open GTA 6 Map (fbritoferreira) / GTADB — CC BY 4.0</span>
         </footer>
       </main>
 

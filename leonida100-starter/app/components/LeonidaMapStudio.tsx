@@ -706,11 +706,11 @@ export default function LeonidaMapStudio({
             <option value="open">Nur offen</option>
             <option value="done">Nur gefunden</option>
             <option value="warnings">Nur mit Warnung</option>
-            <option value="confidence">Koordinaten-Sicherheit mittel</option>
+            <option value="confidence">Koordinaten-Sicherheit mittel / mittel-hoch</option>
           </select>
         </label>
         <div className="mapToolbarInfo">
-          {visibleEntries.length} Marker sichtbar · {stats.goalCount} Completion-Ziele / {stats.catalogCount} Katalog
+          {visibleEntries.length} Marker sichtbar · {stats.goalCount} Completion-Ziele (Any-100-Deckel, {stats.eligibleCount} eligible) / {stats.catalogCount} Katalog · {stats.unmappedCount} Position offen
         </div>
         {searchResults.length > 0 && (
           <div className="mapSearchResults">
@@ -762,10 +762,12 @@ export default function LeonidaMapStudio({
             <small>{selectedLive.region}</small>
             {selectedLive.warning && <span className="mapEntryWarning">{selectedLive.warning}</span>}
             <span>
-              {selectedLive.precision === "area" ? "Fundgebiet" : "Exakte Position"}
-              {selectedLive.countsTowardGoal ? " · zählt zum Completion-Ziel" : " · zählt vorläufig nicht zum Completion-Ziel"}
+              {selectedLive.precision === "area" ? "Präzision: Gebiet (area)" : "Präzision: exakter Pin (exact)"}
+              {selectedLive.countsTowardGoal ? " · eligible fürs Completion-Ziel (Any-100-Deckel)" : " · zählt nicht zum Completion-Ziel"}
             </span>
             {selectedLive.coordinateConfidence && <span>Koordinaten-Sicherheit: {selectedLive.coordinateConfidence}</span>}
+            {selectedLive.coordinateMatchMethod && <span>Zuordnung: {selectedLive.coordinateMatchMethod}</span>}
+            {selectedLive.duplicateNote && <span>Duplikat-/Merge-Vorschlag (nicht ausgeführt): {selectedLive.duplicateNote}</span>}
             {(selectedLive.coordinateSourceName || selectedLive.coordinateSource) && (
               <span>Koordinatenquelle: {selectedLive.coordinateSourceName || selectedLive.coordinateSource}</span>
             )}
