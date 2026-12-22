@@ -621,3 +621,33 @@ body{background:radial-gradient(ellipse at 50% -18%,#46234f 0,transparent 42%),r
   .explorationCategoryInfo>p{font-size:9px;line-height:1.45}
   .explorationCategoryMeta>span{font-size:8px}
 }
+
+
+/* LEONIDA — Vice City sunset atmosphere */
+html{min-height:100%;background:#080713}
+body{
+  min-height:100vh;
+  background:
+    linear-gradient(180deg,rgba(5,5,14,.28) 0%,rgba(7,6,17,.48) 42%,rgba(5,6,15,.88) 100%),
+    url("/brand/vice-city-background.svg") center center / cover fixed,
+    #080713;
+  background-repeat:no-repeat;
+}
+.shell{position:relative;background:transparent}
+.shell:before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:linear-gradient(90deg,rgba(4,5,13,.42),transparent 22%,transparent 78%,rgba(4,5,13,.42));
+}
+.topRefined{border-bottom-color:#ff72c52b}
+.heroStatsRefined>div,.tabsRefined,.explorationsPage,.catalogRefined,.content{
+  backdrop-filter:blur(15px);
+  -webkit-backdrop-filter:blur(15px);
+}
+@media(max-width:850px){
+  body{background-attachment:scroll;background-position:center top;background-size:auto 100vh}
+  .shell:before{background:rgba(5,5,14,.16)}
+}
