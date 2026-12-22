@@ -17,13 +17,13 @@ type ExplorationCategory = {
 };
 
 const categories: ExplorationCategory[] = [
-  { id: "waink-scans", title: "WAINK-SCANS", icon: "W", description: "Scanbare Objekte und Entdeckungen", sourceCategories: ["waink-scans"], tone: "waink", goal: 30, displayGoal: 30, artwork: "/brand/wainks-card.svg" },
-  { id: "waffen", title: "WAFFEN", icon: "▰", description: "Einzigartige Waffen und besondere Ausrüstung", sourceCategories: ["weapons"], tone: "weapons", displayGoal: 100, artwork: "/brand/waffen-card.svg" },
-  { id: "autos", title: "FAHRZEUGE", icon: "🚘", description: "Besondere und fest auffindbare Fahrzeuge", sourceCategories: ["vehicles"], tone: "cars", displayGoal: 50, artwork: "/brand/autos-card.svg" },
-  { id: "tiere", title: "TIERE", icon: "🐾", description: "Tierarten und besondere Wildtiere", sourceCategories: ["animals"], tone: "animals", displayGoal: 60, artwork: "/brand/tiere-card.svg" },
-  { id: "aktivitaeten", title: "AKTIVITÄTEN", icon: "◉", description: "Freizeit, Herausforderungen und Aktivitäten", sourceCategories: ["activities"], tone: "activities", displayGoal: 70, artwork: "/brand/aktivitaeten-card.svg" },
-  { id: "easter-eggs", title: "EASTER EGGS", icon: "👽", description: "Geheimnisse, Anspielungen und versteckte Details", sourceCategories: ["easter-eggs"], tone: "easter", displayGoal: 25, artwork: "/brand/easter-card.svg" },
-  { id: "sammlung", title: "SAMMLUNG", icon: "💎", description: "Sammelobjekte, Beute und besondere Gegenstände", sourceCategories: ["collectibles", "loot", "cocaine-flamingos"], tone: "collection", displayGoal: 80, artwork: "/brand/sammlung-card.svg" }
+  { id: "waink-scans", title: "WAINK-SCANS", icon: "W", description: "Scanbare Objekte und Entdeckungen", sourceCategories: ["waink-scans"], tone: "waink", goal: 30, displayGoal: 30, artwork: "/brand/waink.webp" },
+  { id: "waffen", title: "WAFFEN", icon: "▰", description: "Einzigartige Waffen und besondere Ausrüstung", sourceCategories: ["weapons"], tone: "weapons", displayGoal: 100, artwork: "/brand/waffen.webp" },
+  { id: "autos", title: "FAHRZEUGE", icon: "🚘", description: "Besondere und fest auffindbare Fahrzeuge", sourceCategories: ["vehicles"], tone: "cars", displayGoal: 50, artwork: "/brand/fahrzeuge.webp" },
+  { id: "tiere", title: "TIERE", icon: "🐾", description: "Tierarten und besondere Wildtiere", sourceCategories: ["animals"], tone: "animals", displayGoal: 60, artwork: "/brand/tiere.webp" },
+  { id: "aktivitaeten", title: "AKTIVITÄTEN", icon: "◉", description: "Freizeit, Herausforderungen und Aktivitäten", sourceCategories: ["activities"], tone: "activities", displayGoal: 70, artwork: "/brand/aktivitaeten.webp" },
+  { id: "easter-eggs", title: "EASTER EGGS", icon: "👽", description: "Geheimnisse, Anspielungen und versteckte Details", sourceCategories: ["easter-eggs"], tone: "easter", displayGoal: 25, artwork: "/brand/easter.webp" },
+  { id: "sammlung", title: "SAMMLUNG", icon: "💎", description: "Sammelobjekte, Beute und besondere Gegenstände", sourceCategories: ["collectibles", "loot", "cocaine-flamingos"], tone: "collection", displayGoal: 80, artwork: "/brand/sammlung.webp" }
 ];
 
 type CommunitySubmission = {
