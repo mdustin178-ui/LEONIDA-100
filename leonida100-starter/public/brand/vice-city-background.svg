@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#080719"/><stop offset=".35" stop-color="#51134e"/><stop offset=".67" stop-color="#ff3d77"/><stop offset="1" stop-color="#160d2b"/></linearGradient>
+ <linearGradient id="water" x2="0" y2="1"><stop stop-color="#35134b"/><stop offset=".5" stop-color="#9d205f"/><stop offset="1" stop-color="#090d25"/></linearGradient>
+ <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff28a"/><stop offset="1" stop-color="#ff7a47"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="18"/></filter>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<circle cx="805" cy="345" r="180" fill="#ffb34e" opacity=".22" filter="url(#glow)"/>
+<circle cx="805" cy="345" r="145" fill="url(#sun)"/>
+<g fill="#4a1748"><rect x="650" y="215" width="310" height="18"/><rect x="635" y="260" width="340" height="15"/><rect x="625" y="305" width="360" height="15"/><rect x="620" y="350" width="370" height="16"/><rect x="640" y="395" width="330" height="16"/></g>
+<path d="M0 500h1600v400H0z" fill="url(#water)"/>
+<g fill="#161126">
+<path d="M0 495V390h55v105h18V345h62v150h18V410h48v85h26V365h54v130h20V430h46v65h18V390h60v105h26V350h62v145h22V420h54v75h25V375h62v120h18V400h48v95h18V325h64v170h22V380h55v115h18V335h62v160h20V400h52v95h22V360h58v135h20V410h58v85h20V375h62v120h25V430h45v65z"/>
+<path d="M0 475h1600v26H0z" fill="#ff6a9c" opacity=".55"/>
+</g>
+<g fill="none" stroke="#ff5ca8" opacity=".55"><path d="M0 560h1600M0 630h1600M0 720h1600M0 820h1600" stroke-width="2"/><path d="M800 500l-150 400m150-400l-70 400m70-400l50 400m-50-400l170 400" stroke-width="4"/></g>
+<g fill="#080817" stroke="#080817" stroke-width="18" stroke-linecap="round">
+<path d="M125 520Q130 290 80 125M80 125Q5 40 0 90Q55 105 80 125Q12 120 18 175Q64 150 80 125Q95 45 150 35Q140 95 80 125Q185 75 225 110Q160 135 80 125Q180 160 175 205Q115 175 80 125"/>
+<path d="M1450 520Q1460 300 1510 120M1510 120Q1420 45 1380 70Q1425 115 1510 120Q1435 130 1440 185Q1490 155 1510 120Q1535 35 1595 35Q1570 90 1510 120Q1590 95 1600 135Q1550 150 1510 120Q1580 180 1550 215Q1515 170 1510 120"/>
+</g>
+<g fill="#ffb4d7" opacity=".7"><circle cx="220" cy="490" r="2"/><circle cx="390" cy="470" r="2"/><circle cx="1110" cy="480" r="2"/><circle cx="1370" cy="455" r="2"/></g>
+</svg>
