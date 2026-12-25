@@ -15,6 +15,7 @@ import {
   MAP_DEFAULT_ZOOM,
   MAP_LAND_BOUNDS,
   MAP_MAX_NATIVE_ZOOM,
+  MAP_MAX_ZOOM,
   MAP_TILE_SIZE,
   MAP_VIEWS,
   MAP_WORLD_SIZE,
@@ -23,6 +24,7 @@ import {
   type MapEntry,
   type MapFilter,
 } from "../../lib/map-core";
+import { remapTileImage, type MapPaletteStyle } from "../../lib/map-palette";
 
 type MapView = "ingame" | "gtav" | "satellite";
 type MapPoint = { x: number; y: number };
@@ -54,7 +56,7 @@ function MapCanvas({
   onSelectEntry,
   controlsRef,
 }: {
-  style: "ingame" | "gtav";
+  style: "ingame" | "gtav" | "satellite";
   entries: MapEntry[];
   markers: MapMarker[];
   placingMarker: boolean;
@@ -76,6 +78,7 @@ function MapCanvas({
   const onSelectRef = useRef(onSelectEntry);
   const selectedRef = useRef(selectedId);
   const styleRef = useRef(style);
+  const redrawRef = useRef<(() => void) | null>(null);
 
   useEffect(() => { entriesRef.current = entries; }, [entries]);
   useEffect(() => { markerRef.current = markers; }, [markers]);
@@ -83,7 +86,7 @@ function MapCanvas({
   useEffect(() => { onPlaceRef.current = onPlaceMarker; }, [onPlaceMarker]);
   useEffect(() => { onSelectRef.current = onSelectEntry; }, [onSelectEntry]);
   useEffect(() => { selectedRef.current = selectedId; }, [selectedId]);
-  useEffect(() => { styleRef.current = style; }, [style]);
+  useEffect(() => { styleRef.current = style; redrawRef.current?.(); }, [style]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -92,6 +95,18 @@ function MapCanvas({
     const mapCanvas: HTMLCanvasElement = canvas;
 
     const tileCache = new Map<string, TileRecord>();
+    const remapCache = new Map<string, HTMLCanvasElement | null>();
+    const getRemappedTile = (z: number, x: number, y: number, image: HTMLImageElement, style: MapPaletteStyle) => {
+      const key = `${style}/${z}/${x}/${y}`;
+      if (remapCache.has(key)) return remapCache.get(key) ?? null;
+      const remapped = remapTileImage(image, style, z * 100000 + x * 1000 + y);
+      remapCache.set(key, remapped);
+      if (remapCache.size > 420) {
+        const oldest = remapCache.keys().next().value;
+        if (oldest) remapCache.delete(oldest);
+      }
+      return remapped;
+    };
     const hitTargets: HitTarget[] = [];
     let width = 1;
     let height = 1;
@@ -139,7 +154,7 @@ function MapCanvas({
         y: map.centerY - (screenY - height / 2) / scale,
       };
     };
-    const clampZoom = (zoom: number) => Math.max(0, Math.min(MAP_MAX_NATIVE_ZOOM, zoom));
+    const clampZoom = (zoom: number) => Math.max(0, Math.min(MAP_MAX_ZOOM, zoom));
     // Startausschnitt: ganz Leonida (Bounds der belegten Marker) einpassen,
     // statt mit viel leerem Ozean zu starten.
     const fitToLand = () => {
@@ -164,7 +179,10 @@ function MapCanvas({
       const sy = (y - parentY * 2) * parent.image.naturalHeight / 2;
       const sw = parent.image.naturalWidth / 2;
       const sh = parent.image.naturalHeight / 2;
-      context!.drawImage(parent.image, sx, sy, sw, sh, dx, dy, size, size);
+      const src = styleRef.current === "gtav"
+        ? parent.image
+        : getRemappedTile(z - 1, parentX, parentY, parent.image, styleRef.current) ?? parent.image;
+      context!.drawImage(src, sx, sy, sw, sh, dx, dy, size, size);
     }
 
     function drawEntryMarkers() {
@@ -217,12 +235,12 @@ function MapCanvas({
           hitTargets.push({ x, y, r: r + 6, entryIds: cluster.entries.map(e => e.id), center: { x: cluster.x, y: cluster.y } });
           context!.shadowColor = "#000a";
           context!.shadowBlur = 10;
-          context!.fillStyle = cluster.foundCount === cluster.count ? "#1d7a5f" : "#8e2a63";
+          context!.fillStyle = cluster.foundCount === cluster.count ? "rgba(22,101,72,0.92)" : "rgba(16,42,72,0.88)";
           context!.beginPath();
           context!.arc(x, y, r, 0, Math.PI * 2);
           context!.fill();
           context!.lineWidth = 2;
-          context!.strokeStyle = cluster.warningCount > 0 ? "#ffb84d" : "#ffd7ec";
+          context!.strokeStyle = cluster.warningCount > 0 ? "#ffb84d" : "rgba(255,255,255,0.92)";
           context!.stroke();
           context!.shadowBlur = 0;
           context!.fillStyle = "#fff";
@@ -309,14 +327,16 @@ function MapCanvas({
         if (x < 40 || x > width - 40 || y < 24 || y > height - 16) continue;
         if (drawn.some(d => Math.hypot(d.x - x, d.y - y) < 86)) continue;
         drawn.push({ x, y });
-        const size = label.tier === 1 ? Math.min(17, 12 + map.zoom * 2) : 12;
+        const size = label.tier === 1 ? Math.min(27, 15 + map.zoom * 4) : 13;
         context!.font = `800 ${size}px Inter, Arial, sans-serif`;
+        try { (context as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = label.tier === 1 ? "3px" : "1px"; } catch { /* ältere Browser */ }
         context!.lineWidth = 4;
         context!.strokeStyle = "rgba(6, 12, 22, 0.85)";
         context!.strokeText(label.name.toUpperCase(), x, y);
         context!.fillStyle = label.tier === 1 ? "rgba(255,255,255,0.95)" : "rgba(230,240,255,0.9)";
         context!.fillText(label.name.toUpperCase(), x, y);
       }
+      try { (context as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = "0px"; } catch { /* ignore */ }
       context!.restore();
     }
 
@@ -334,12 +354,16 @@ function MapCanvas({
         mapCanvas.height = pixelHeight;
       }
       context!.setTransform(dpr, 0, 0, dpr, 0, 0);
+      context!.imageSmoothingEnabled = true;
+      context!.imageSmoothingQuality = "high";
       context!.clearRect(0, 0, width, height);
       const gtav = styleRef.current === "gtav";
-      context!.fillStyle = gtav ? "#cfc7ab" : "#101924";
+      context!.fillStyle = gtav ? "#cfc7ab" : styleRef.current === "satellite" ? "#042a54" : "#0092b4";
       context!.fillRect(0, 0, width, height);
 
-      const z = Math.max(0, Math.min(MAP_MAX_NATIVE_ZOOM, Math.floor(map.zoom)));
+      // Höchste passende Tile-Stufe wählen (ceil statt floor): Tiles
+      // werden nur herunter-, nie hochskaliert -> scharf beim Reinzoomen.
+      const z = Math.max(0, Math.min(MAP_MAX_NATIVE_ZOOM, Math.ceil(map.zoom)));
       const scale = Math.pow(2, map.zoom - z);
       const drawSize = MAP_TILE_SIZE * scale;
       const baseScale = 1024 * Math.pow(2, z) / MAP_WORLD_SIZE;
@@ -360,11 +384,9 @@ function MapCanvas({
         // Eigener GTA-V-Style auf denselben internen Tiles: reduzierte,
         // helle Kartenfarben statt fremder Tile-Quelle.
         context!.filter = "sepia(0.55) saturate(0.35) contrast(1.05) brightness(1.1)";
-      } else {
-        // Ingame-Look: satter und kontrastreicher statt ausgewaschen,
-        // nur per Canvas-Filter auf den eigenen Tiles, keine Fremd-Assets.
-        context!.filter = "saturate(1.45) contrast(1.14) brightness(1.03) hue-rotate(-5deg)";
       }
+      // Ingame/Satellit: eigene Tiles per Canvas-Palette umgefärbt
+      // (lib/map-palette.ts), keine Fremd-Bilder, alles intern.
       for (let y = minY; y <= maxY; y++) {
         for (let x = minX; x <= maxX; x++) {
           const dx = offsetX + x * drawSize;
@@ -372,7 +394,10 @@ function MapCanvas({
           const tile = getTile(z, x, y);
           if (tile.status === "loaded") {
             loadedVisibleTiles++;
-            context!.drawImage(tile.image, dx, dy, drawSize, drawSize);
+            const src = gtav
+              ? tile.image
+              : getRemappedTile(z, x, y, tile.image, styleRef.current as MapPaletteStyle) ?? tile.image;
+            context!.drawImage(src, dx, dy, drawSize, drawSize);
           } else {
             if (tile.status === "failed") failedVisibleTiles++;
             drawFallback(z, x, y, dx, dy, drawSize);
@@ -380,6 +405,23 @@ function MapCanvas({
         }
       }
       context!.restore();
+
+      if (styleRef.current === "ingame") {
+        // Dezente Rasterlinien wie auf Dustins Poster-Referenz.
+        context!.save();
+        context!.strokeStyle = "rgba(255,255,255,0.16)";
+        context!.lineWidth = 1;
+        const step = Math.max(56, drawSize / 2);
+        context!.beginPath();
+        for (let gx = ((offsetX % step) + step) % step; gx < width; gx += step) {
+          context!.moveTo(gx, 0); context!.lineTo(gx, height);
+        }
+        for (let gy = ((offsetY % step) + step) % step; gy < height; gy += step) {
+          context!.moveTo(0, gy); context!.lineTo(width, gy);
+        }
+        context!.stroke();
+        context!.restore();
+      }
 
       if (loadedVisibleTiles === 0) {
         const label = failedVisibleTiles > 0
@@ -413,6 +455,7 @@ function MapCanvas({
     function scheduleDraw() {
       if (!raf) raf = requestAnimationFrame(draw);
     }
+    redrawRef.current = scheduleDraw;
 
     controlsRef.current = {
       zoomBy: (delta: number) => {
@@ -542,6 +585,7 @@ function MapCanvas({
       mapCanvas.removeEventListener("pointercancel", onPointerCancel);
       mapCanvas.removeEventListener("wheel", onWheel);
       tileCache.clear();
+      remapCache.clear();
       if (raf) cancelAnimationFrame(raf);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -554,21 +598,6 @@ function MapCanvas({
   }, [placingMarker]);
 
   return <canvas ref={canvasRef} className="leonidaMapCanvas" aria-label="GTA VI Ingame-Karte mit Fundorten" />;
-}
-
-function SatellitePending() {
-  return (
-    <div className="satellitePending">
-      <div className="satellitePendingKicker">SATELLIT 2D</div>
-      <h3>Satellitenansicht in Vorbereitung</h3>
-      <p>
-        Die hochauflösende Leonida-Satellitenkarte, die derzeit in der Community kursiert,
-        hat keine eindeutig dokumentierte Freigabe zum Weiterhosten in LEONIDA.
-        Wir zeigen deshalb keine fremden Webseiten und spiegeln keine ungeklärten Bilddaten.
-      </p>
-      <span>Die Ansicht wird hier in LEONIDA ergänzt, sobald eine sauber nutzbare Bildquelle vorliegt.</span>
-    </div>
-  );
 }
 
 export default function LeonidaMapStudio({
@@ -697,8 +726,7 @@ export default function LeonidaMapStudio({
           <button
             className={placingMarker ? "placeMarkerButton active" : "placeMarkerButton"}
             onClick={placingMarker ? cancelMarkerPlacement : startMarkerPlacement}
-            disabled={view === "satellite"}
-            title={view === "satellite" ? "Marker setzen ist in dieser Ansicht noch nicht verfügbar." : "Eigenen Marker auf der Karte platzieren"}
+            title="Eigenen Marker auf der Karte platzieren"
           >
             {placingMarker ? "Platzieren abbrechen" : "＋ Marker setzen"}
           </button>
@@ -723,7 +751,6 @@ export default function LeonidaMapStudio({
                 return;
               }
               setView(mapView.id as MapView);
-              if (mapView.id === "satellite") cancelMarkerPlacement();
               setMapError(null);
             }}
           >
@@ -747,12 +774,11 @@ export default function LeonidaMapStudio({
             value={query}
             onChange={event => setQuery(event.target.value)}
             placeholder="Name, Gebiet oder Kategorie …"
-            disabled={view === "satellite"}
           />
         </label>
         <label className="mapFilter">
           <span>Anzeigen</span>
-          <select value={filter} onChange={event => setFilter(event.target.value as MapFilter)} disabled={view === "satellite"}>
+          <select value={filter} onChange={event => setFilter(event.target.value as MapFilter)} >
             <option value="all">Alle Marker ({entries.length})</option>
             <option value="open">Nur offen</option>
             <option value="done">Nur gefunden</option>
@@ -789,8 +815,7 @@ export default function LeonidaMapStudio({
         </div>
       )}
       <div className="mapStudioViewport">
-        {view !== "satellite" && (
-          <MapCanvas
+        <MapCanvas
             key={focusTarget?.id ?? "all"}
             style={view}
             entries={focusTarget ? [] : visibleEntries}
@@ -802,16 +827,12 @@ export default function LeonidaMapStudio({
             onSelectEntry={setSelected}
             controlsRef={controlsRef}
           />
-        )}
-        {view === "satellite" && <SatellitePending />}
-        {view !== "satellite" && (
-          <div className="mapZoomControls" role="group" aria-label="Karte zoomen">
+        <div className="mapZoomControls" role="group" aria-label="Karte zoomen">
             <button aria-label="Hineinzoomen" onClick={() => controlsRef.current?.zoomBy(0.6)}>＋</button>
             <button aria-label="Herauszoomen" onClick={() => controlsRef.current?.zoomBy(-0.6)}>−</button>
             <button aria-label="Ansicht zurücksetzen" onClick={() => controlsRef.current?.reset()}>⌂</button>
-          </div>
-        )}
-        {selectedLive && view !== "satellite" && (
+        </div>
+        {selectedLive && (
           <div className="mapEntryCard">
             <button className="mapEntryClose" aria-label="Fundort schließen" onClick={() => setSelected(null)}>×</button>
             <div className="draftEyebrow">{selectedLive.subcategory || selectedLive.category}</div>
@@ -860,7 +881,7 @@ export default function LeonidaMapStudio({
         <div className="mapCredits">
           <b>Kartendaten & Lizenzen</b>
           {MAP_ATTRIBUTION.map(line => <span key={line}>{line}</span>)}
-          <span>Satellit 2D: Freigabe für eine eigene Bildkachel-Auslieferung wird noch geklärt.</span>
+          <span>Satellit 2D: stilisierte Satelliten-Ansicht aus eigenen Kartendaten, keine echten Satellitenbilder und keine fremden Bilddaten.</span>
           <span>Ingame-Karte, GTA-V-Style und Atlas-2D/3D werden unter unserer eigenen LEONIDA-Domain bereitgestellt. Keine fremden Karten-Webseiten, keine Karten-iFrames, keine externen Tile-Server.</span>
         </div>
         {markers.length > 0 && (

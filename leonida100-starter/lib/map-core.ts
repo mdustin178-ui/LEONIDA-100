@@ -23,7 +23,7 @@ export type MapViewId = "ingame" | "gtav" | "satellite" | "atlas" | "explorer3d"
 export const MAP_VIEWS: { id: MapViewId; label: string; internalPath: string | null; placeholder?: boolean }[] = [
   { id: "ingame", label: "Ingame 2D", internalPath: null },
   { id: "gtav", label: "GTA-V-Style", internalPath: null },
-  { id: "satellite", label: "Satellit 2D", internalPath: null, placeholder: true },
+  { id: "satellite", label: "Satellit 2D", internalPath: null },
   { id: "atlas", label: "Atlas 2D", internalPath: "/atlas/index.html" },
   { id: "explorer3d", label: "3D Beta", internalPath: "/atlas/index.html?view=3d" },
 ];
@@ -51,6 +51,13 @@ export const MAP_WORLD_SIZE = 32768;
 export const MAP_WORLD_ZERO = 16384;
 export const MAP_TILE_SIZE = 256;
 export const MAP_MAX_NATIVE_ZOOM = 5;
+/**
+ * Tiles sind nativ 1024x1024 px, werden aber auf 256 CSS-px gezeichnet.
+ * Bis Zoom 6 (512 CSS-px je Tile, auf Retina 1024 Geräte-px) wird nie
+ * über die native Auflösung hochskaliert: Reinzoomen bleibt scharf,
+ * darüber wird der Zoom begrenzt statt pixelig zu werden.
+ */
+export const MAP_MAX_ZOOM = 6;
 /** Startansicht: Mitte der belegten Kartenfläche, nicht der leeren Weltmitte. */
 export const MAP_DEFAULT_CENTER = { x: -3500, y: 1000 };
 export const MAP_DEFAULT_ZOOM = 0.55;
@@ -212,9 +219,9 @@ export function clusterCellSizeForZoom(zoom: number): number {
   return 44 / worldScale;
 }
 
-/** Cluster-Radius in px: Durchmesser ca. 22-34 px, mobil kompakter. */
+/** Cluster-Radius in px: Durchmesser ca. 18-28 px, mobil kompakter. */
 export function clusterRadius(count: number, compact = false): number {
-  const r = Math.min(17, 10 + Math.sqrt(Math.max(1, count)) * 1.4);
+  const r = Math.min(14, 8 + Math.sqrt(Math.max(1, count)) * 1.2);
   return compact ? Math.max(10, r * 0.85) : r;
 }
 

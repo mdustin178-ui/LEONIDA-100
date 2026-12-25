@@ -157,7 +157,7 @@ check("Client: keine externe Lade-URL außer Credit-Links", !/https?:\/\/(?!(cre
 check("Client: kein fetch() zu fremden Servern", !(page + explorations + mapStudio + mapCore + adapter).includes("fetch("));
 check("Quellen-URLs nur Belege, werden im Client nicht geladen/gerendert",
   !(page + explorations + mapStudio).includes("coordinateSourceUrl"));
-check("Satellit nur Platzhalter/Lizenzklärung", mapStudio.includes("Satellitenansicht in Vorbereitung") && mapStudio.includes("Freigabe für eine eigene Bildkachel-Auslieferung wird noch geklärt"));
+check("Satellit stilisiert aus eigenen Daten, ehrlich gekennzeichnet", mapStudio.includes("stilisierte Satelliten-Ansicht aus eigenen Kartendaten, keine echten Satellitenbilder"));
 
 // --- Map Core + Self-Hosting (auch Server-Routen) ---
 const prepareMap = read("./prepare-map.mjs");
@@ -191,7 +191,7 @@ check("Splash nur einmal pro Sitzung (kein Lade-Splash bei Rückkehr)", page.inc
 const trackedManifest = JSON.parse(read("../third-party/open-gta6-map/manifest.json"));
 check("Map-Manifest getrackt: Pin + CC BY + 8993 Tiles", trackedManifest.pinnedCommit === "be817862a3ce98f6c715cdf7f4272336ad81be74" && trackedManifest.license === "CC BY 4.0" && trackedManifest.tileCount === 8993);
 check("Map-Lizenz getrackt vorhanden", read("../third-party/open-gta6-map/LICENSE.txt").length > 100);
-check("Satellit sauberer Platzhalter mit Lizenzhinweis", mapStudio.includes("Satellitenansicht in Vorbereitung") && mapCore.includes("placeholder: true"));
+check("Satellit kein Platzhalter mehr, gleiche Marker-Datenbasis", !mapCore.includes("placeholder: true") && mapStudio.includes("style={view}"));
 check("Atlas/3D nur interner Pfad, kein iFrame", mapCore.includes('"/atlas/index.html"') && !mapStudio.includes("<iframe") && !page.includes("<iframe"));
 
 // --- Blocker-Fixes: Datenbrücke, Lizenzen, Netzwerk-Beleg ---
@@ -215,14 +215,19 @@ check("Rechte: Dexo-Einträge ohne Marker-Koordinate", meta.filter(m => (m.coord
 check("Credits: Lizenzlinks + Änderungshinweis", mapCore.includes("creativecommons.org/licenses/by/4.0") && mapCore.includes("Änderungen:") && page.includes("creativecommons.org/licenses/by/4.0") && page.includes("Änderungen: ausgewählt"));
 // --- Map-Optik 25.12.2026 ---
 const globalsCss = read("../app/globals.css");
-check("Optik: Cluster kleiner (Radius max 17px, mobil kompakt)", mapCore.includes("clusterRadius") && mapCore.includes("Math.min(17,") && mapStudio.includes("clusterRadius(cluster.count, width < 640)") && !mapStudio.includes("Math.min(24,"));
+check("Optik: Cluster kleiner (Radius max 14px, mobil kompakt)", mapCore.includes("clusterRadius") && mapCore.includes("Math.min(14,") && mapStudio.includes("clusterRadius(cluster.count, width < 640)") && !mapStudio.includes("Math.min(24,"));
 check("Optik: Cluster-Abstand 44px statt 56px", mapCore.includes("return 44 / worldScale"));
 check("Optik: Startausschnitt fitBounds auf Land-Bounds", mapCore.includes("MAP_LAND_BOUNDS") && mapStudio.includes("fitToLand") && mapStudio.includes("fittedToLand"));
 check("Optik: Gebietslabels aus Eintrags-Regionen, zoomabhängig mit Halo", mapCore.includes("buildRegionLabels") && mapStudio.includes("drawRegionLabels") && mapStudio.includes("strokeText") && mapStudio.includes("label.tier === 2 && map.zoom < 1.5"));
 check("Optik: keine Entwickler-Sprache im Map-UI", !mapStudio.includes("eligible") && !mapStudio.includes("Any-100-Deckel") && mapStudio.includes("Ziele für 100 %"));
 check("Optik: Legende erklärt Cluster/Punkt/grün/orange", mapStudio.includes("Kreis mit Zahl = mehrere Fundorte") && mapStudio.includes("Oranger Rand = Position noch unsicher") && globalsCss.includes(".mapLegend"));
 check("Optik: Suche+Filter gleiche Breite, Segment-Leiste", globalsCss.includes("grid-template-columns:minmax(0,1fr) minmax(0,1fr)") && globalsCss.includes("border-radius:999px"));
-check("Optik: Ingame-Farben satter per Canvas-Filter", mapStudio.includes("saturate(1.45) contrast(1.14)"));
+const palette = read("../lib/map-palette.ts");
+check("Palette: Ingame Poster-Look Türkis/Grün/Hellgrau/Weiß", palette.includes("remapTilePixel") && palette.includes("[0, 168, 196]") && palette.includes("[112, 196, 96]") && mapStudio.includes("remapTileImage"));
+check("Palette: Satellit Tiefblau/Türkis/Vegetation/Textur", palette.includes("[4, 42, 84]") && palette.includes("[64, 214, 196]") && palette.includes("texture"));
+check("Palette: keine Fremd-Bilder, nur eigene Tiles umgefärbt", palette.includes("keine Rockstar-/Fan-Bilder") && !/https?:\/\//.test(palette));
+check("Optik: Rasterlinien + große gesperrte County-Labels", mapStudio.includes("Rasterlinien") && mapStudio.includes("letterSpacing") && mapStudio.includes("Math.min(27,"));
+check("Zoom scharf: ceil-Tile-Stufe, nie hochskalieren, Max-Zoom 6", mapStudio.includes("Math.ceil(map.zoom)") && mapCore.includes("MAP_MAX_ZOOM = 6") && mapStudio.includes("imageSmoothingQuality"));
 check("Optik: 3D bleibt Beta", mapCore.includes('"3D Beta"'));
 check("Strike-Schutz: Credits/Lizenzlinks/Änderungshinweise vollständig", mapCore.includes("creativecommons.org/licenses/by/4.0") && mapCore.includes("Location data: GTAVIMap by jeanropke") && mapCore.includes("Änderungen:") && page.includes("creativecommons.org/licenses/by/4.0"));
 check("Strike-Schutz: keine externen Lade-URLs in Map-Dateien", !/src=\"https?:|fetch\(\"https?:|url\(https?:/.test(mapStudio + globalsCss) && networkCheck.ok === true);
