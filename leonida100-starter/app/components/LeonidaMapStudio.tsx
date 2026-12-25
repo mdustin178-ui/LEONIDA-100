@@ -4,13 +4,16 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import type { EnrichedLocation } from "../../lib/location-adapter";
 import {
   buildMapEntries,
+  buildRegionLabels,
   clusterCellSizeForZoom,
+  clusterRadius,
   clusterMapEntries,
   filterMapEntries,
   ingameTileUrl,
   MAP_ATTRIBUTION,
   MAP_DEFAULT_CENTER,
   MAP_DEFAULT_ZOOM,
+  MAP_LAND_BOUNDS,
   MAP_MAX_NATIVE_ZOOM,
   MAP_TILE_SIZE,
   MAP_VIEWS,
@@ -98,6 +101,8 @@ function MapCanvas({
       centerY: focusTarget?.y ?? MAP_DEFAULT_CENTER.y,
       zoom: focusTarget ? 3.15 : MAP_DEFAULT_ZOOM,
     };
+    const regionLabels = buildRegionLabels(entriesRef.current);
+    let fittedToLand = !!focusTarget;
     const pointers = new Map<number, { x: number; y: number }>();
     let moved = false;
     let downX = 0;
@@ -135,6 +140,19 @@ function MapCanvas({
       };
     };
     const clampZoom = (zoom: number) => Math.max(0, Math.min(MAP_MAX_NATIVE_ZOOM, zoom));
+    // Startausschnitt: ganz Leonida (Bounds der belegten Marker) einpassen,
+    // statt mit viel leerem Ozean zu starten.
+    const fitToLand = () => {
+      const rect = mapCanvas.getBoundingClientRect();
+      const w = Math.max(1, rect.width);
+      const h = Math.max(1, rect.height);
+      const boundsW = MAP_LAND_BOUNDS.maxX - MAP_LAND_BOUNDS.minX;
+      const boundsH = MAP_LAND_BOUNDS.maxY - MAP_LAND_BOUNDS.minY;
+      const scale = Math.min((w - 24) / boundsW, (h - 24) / boundsH);
+      map.centerX = (MAP_LAND_BOUNDS.minX + MAP_LAND_BOUNDS.maxX) / 2;
+      map.centerY = (MAP_LAND_BOUNDS.minY + MAP_LAND_BOUNDS.maxY) / 2;
+      map.zoom = clampZoom(Math.log2(scale * MAP_WORLD_SIZE / 1024));
+    };
 
     function drawFallback(z: number, x: number, y: number, dx: number, dy: number, size: number) {
       if (z <= 0) return;
@@ -195,7 +213,7 @@ function MapCanvas({
         if (x < -80 || x > width + 80 || y < -80 || y > height + 80) continue;
         context!.save();
         if (cluster.count > 1) {
-          const r = Math.min(24, 13 + Math.sqrt(cluster.count) * 2.2);
+          const r = clusterRadius(cluster.count, width < 640);
           hitTargets.push({ x, y, r: r + 6, entryIds: cluster.entries.map(e => e.id), center: { x: cluster.x, y: cluster.y } });
           context!.shadowColor = "#000a";
           context!.shadowBlur = 10;
@@ -208,7 +226,7 @@ function MapCanvas({
           context!.stroke();
           context!.shadowBlur = 0;
           context!.fillStyle = "#fff";
-          context!.font = "800 12px Inter, Arial, sans-serif";
+          context!.font = "800 11px Inter, Arial, sans-serif";
           context!.textAlign = "center";
           context!.fillText(String(cluster.count), x, y + 4);
         } else {
@@ -229,7 +247,7 @@ function MapCanvas({
           context!.shadowBlur = 8;
           context!.fillStyle = entry.found ? "#2fbf8f" : entry.countsTowardGoal ? "#ff4fa3" : "#8b93a7";
           context!.beginPath();
-          context!.arc(x, y, selected ? 10 : 7, 0, Math.PI * 2);
+          context!.arc(x, y, selected ? 9 : 6, 0, Math.PI * 2);
           context!.fill();
           context!.lineWidth = selected ? 3 : 2;
           context!.strokeStyle = entry.warning ? "#ffb84d" : "#fff";
@@ -280,8 +298,31 @@ function MapCanvas({
       }
     }
 
+    function drawRegionLabels() {
+      if (focusTarget) return;
+      const drawn: { x: number; y: number }[] = [];
+      context!.save();
+      context!.textAlign = "center";
+      for (const label of regionLabels) {
+        if (label.tier === 2 && map.zoom < 1.5) continue;
+        const { x, y } = worldToScreen(label);
+        if (x < 40 || x > width - 40 || y < 24 || y > height - 16) continue;
+        if (drawn.some(d => Math.hypot(d.x - x, d.y - y) < 86)) continue;
+        drawn.push({ x, y });
+        const size = label.tier === 1 ? Math.min(17, 12 + map.zoom * 2) : 12;
+        context!.font = `800 ${size}px Inter, Arial, sans-serif`;
+        context!.lineWidth = 4;
+        context!.strokeStyle = "rgba(6, 12, 22, 0.85)";
+        context!.strokeText(label.name.toUpperCase(), x, y);
+        context!.fillStyle = label.tier === 1 ? "rgba(255,255,255,0.95)" : "rgba(230,240,255,0.9)";
+        context!.fillText(label.name.toUpperCase(), x, y);
+      }
+      context!.restore();
+    }
+
     function draw() {
       raf = 0;
+      if (!fittedToLand) { fitToLand(); fittedToLand = true; }
       const rect = mapCanvas.getBoundingClientRect();
       width = Math.max(1, rect.width);
       height = Math.max(1, rect.height);
@@ -319,6 +360,10 @@ function MapCanvas({
         // Eigener GTA-V-Style auf denselben internen Tiles: reduzierte,
         // helle Kartenfarben statt fremder Tile-Quelle.
         context!.filter = "sepia(0.55) saturate(0.35) contrast(1.05) brightness(1.1)";
+      } else {
+        // Ingame-Look: satter und kontrastreicher statt ausgewaschen,
+        // nur per Canvas-Filter auf den eigenen Tiles, keine Fremd-Assets.
+        context!.filter = "saturate(1.45) contrast(1.14) brightness(1.03) hue-rotate(-5deg)";
       }
       for (let y = minY; y <= maxY; y++) {
         for (let x = minX; x <= maxX; x++) {
@@ -351,6 +396,7 @@ function MapCanvas({
       }
 
       drawEntryMarkers();
+      drawRegionLabels();
 
       if (placingRef.current) {
         context!.save();
@@ -374,9 +420,7 @@ function MapCanvas({
         scheduleDraw();
       },
       reset: () => {
-        map.centerX = MAP_DEFAULT_CENTER.x;
-        map.centerY = MAP_DEFAULT_CENTER.y;
-        map.zoom = MAP_DEFAULT_ZOOM;
+        fitToLand();
         scheduleDraw();
       },
       centerOn: (point: MapPoint, zoom?: number) => {
@@ -713,11 +757,17 @@ export default function LeonidaMapStudio({
             <option value="open">Nur offen</option>
             <option value="done">Nur gefunden</option>
             <option value="warnings">Nur mit Warnung</option>
-            <option value="confidence">Koordinaten-Sicherheit mittel / mittel-hoch</option>
+            <option value="confidence">Position nur ungefähr bekannt</option>
           </select>
         </label>
         <div className="mapToolbarInfo">
-          {visibleEntries.length} Marker sichtbar · {stats.goalCount} Completion-Ziele (Any-100-Deckel, {stats.eligibleCount} eligible) / {stats.catalogCount} Katalog · {stats.unmappedCount} Position offen
+          {visibleEntries.length} Marker auf der Karte · {stats.goalCount} Ziele für 100 % · {stats.unmappedCount} Fundorte noch ohne genaue Position
+        </div>
+        <div className="mapLegend" aria-label="Kartenlegende">
+          <span><i className="legendCluster">12</i> Kreis mit Zahl = mehrere Fundorte, antippen zoomt rein</span>
+          <span><i className="legendDot" /> Punkt = einzelner Fundort</span>
+          <span><i className="legendDone" /> Grün = gefunden</span>
+          <span><i className="legendWarn" /> Oranger Rand = Position noch unsicher</span>
         </div>
         {searchResults.length > 0 && (
           <div className="mapSearchResults">
@@ -769,12 +819,12 @@ export default function LeonidaMapStudio({
             <small>{selectedLive.region}</small>
             {selectedLive.warning && <span className="mapEntryWarning">{selectedLive.warning}</span>}
             <span>
-              {selectedLive.precision === "area" ? "Präzision: Gebiet (area)" : "Präzision: exakter Pin (exact)"}
-              {selectedLive.countsTowardGoal ? " · eligible fürs Completion-Ziel (Any-100-Deckel)" : " · zählt nicht zum Completion-Ziel"}
+              {selectedLive.precision === "area" ? "Position: ungefähres Gebiet" : "Position: genauer Punkt"}
+              {selectedLive.countsTowardGoal ? " · zählt für die 100 %" : " · zählt nicht für die 100 %"}
             </span>
-            {selectedLive.coordinateConfidence && <span>Koordinaten-Sicherheit: {selectedLive.coordinateConfidence}</span>}
+            {selectedLive.coordinateConfidence && <span>Wie sicher die Position ist: {selectedLive.coordinateConfidence}</span>}
             {selectedLive.coordinateMatchMethod && <span>Zuordnung: {selectedLive.coordinateMatchMethod}</span>}
-            {selectedLive.duplicateNote && <span>Duplikat-/Merge-Vorschlag (nicht ausgeführt): {selectedLive.duplicateNote}</span>}
+            {selectedLive.duplicateNote && <span>Möglicher Doppel-Eintrag (noch nicht zusammengeführt): {selectedLive.duplicateNote}</span>}
             {(selectedLive.coordinateSourceName || selectedLive.coordinateSource) && (
               <span>Koordinatenquelle: {selectedLive.coordinateSourceName || selectedLive.coordinateSource}</span>
             )}

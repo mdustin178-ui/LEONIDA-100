@@ -128,7 +128,7 @@ check("displayGoal-Deckelung nur zentral im Adapter", adapter.includes("Math.min
 check("Sicherheit+Präzision getrennt (Adapter-Label)", adapter.includes("Präzision: Gebiet (area)") && adapter.includes("Präzision: exakter Pin (exact)") && adapter.includes("Sicherheit:"));
 check("Position offen ehrlich (Adapter+Erkundungen+Seite)", adapter.includes("Position offen – keine belegte Koordinate, kein Marker") && explorations.includes("Position offen") && page.includes("Position offen"));
 check("Warnungen sichtbar (duplicate/unclear)", adapter.includes("Duplikatverdacht – Prüfung offen") && explorations.includes("warningLabel(entry.meta)") && page.includes("warningLabel(item.meta)"));
-check("Merge-Vorschläge nur Text, nicht ausgeführt", page.includes("Merge-Vorschlag (nicht ausgeführt)") && mapStudio.includes("Merge-Vorschlag (nicht ausgeführt)") && integrationDoc.includes("nichts ausgeführt"));
+check("Merge-Vorschläge nur Text, nicht ausgeführt", page.includes("Merge-Vorschlag (nicht ausgeführt)") && mapStudio.includes("Möglicher Doppel-Eintrag (noch nicht zusammengeführt)") && integrationDoc.includes("nichts ausgeführt"));
 for (const id of ["flamingo-jims-mini-mart", "flamingo-jims-coordinate", "basketball-y-hotel-rooftop", "collectible-flamingo-key-lento-fence"]) {
   const entry = meta.find(m => m.id === id);
   check(`Merge-Vorschlag an ${id} dokumentiert`, !!entry?.duplicateNote);
@@ -186,7 +186,7 @@ check("Prepare-Map: vendored nach public/map, Manifest", prepareMap.includes('"p
 check("Atlas: Analytics-Seite wird nicht ausgeliefert", prepareAtlas.includes('rm(join(OUTPUT, "analytics.html")') && prepareAtlas.includes('rm(join(OUTPUT, "analytics-bootstrap.js")'));
 check("Phase 5: Sicherheit/Präzision/Quelle/Match im Map Core", mapCore.includes("coordinateConfidence") && mapCore.includes("coordinateSourceName") && mapCore.includes("coordinateMatchMethod") && mapCore.includes("completenessTier"));
 check("Phase 5: Meta-Typ kennt Phase-5-Felder", adapter.includes("coordinateConfidence:") && adapter.includes("coordinatePrecision:") && adapter.includes("coordinateOpenReason"));
-check("Phase 5: Sicherheit in Detailkarte + Filter mittel/mittel-hoch", mapStudio.includes("Koordinaten-Sicherheit") && mapStudio.includes("Koordinaten-Sicherheit mittel / mittel-hoch") && mapCore.includes('"mittel", "mittel-hoch"'));
+check("Phase 5: Sicherheit in Detailkarte + Filter mittel/mittel-hoch", mapStudio.includes("Wie sicher die Position ist") && mapStudio.includes("Position nur ungefähr bekannt") && mapCore.includes('"mittel", "mittel-hoch"'));
 check("Splash nur einmal pro Sitzung (kein Lade-Splash bei Rückkehr)", page.includes("leonida-intro-seen") && page.includes("sessionStorage"));
 const trackedManifest = JSON.parse(read("../third-party/open-gta6-map/manifest.json"));
 check("Map-Manifest getrackt: Pin + CC BY + 8993 Tiles", trackedManifest.pinnedCommit === "be817862a3ce98f6c715cdf7f4272336ad81be74" && trackedManifest.license === "CC BY 4.0" && trackedManifest.tileCount === 8993);
@@ -213,5 +213,18 @@ check("Blocker3: Netzwerk-Check-Skript vorhanden", read("./network-check.mjs").i
 check("Rechte: GTAVIMap-Terms + Dexo-Ausklammerung dokumentiert", licenses.includes("Wiederverwendung der gesammelten Daten") && licenses.includes("Dexo-Koordinaten als Marker ausgeliefert") && mapCore.includes("Datenwiederverwendung laut GTAVIMap-Terms erlaubt"));
 check("Rechte: Dexo-Einträge ohne Marker-Koordinate", meta.filter(m => (m.coordinateLicense || "").includes("wholesale")).every(m => m.coordinates.x === null));
 check("Credits: Lizenzlinks + Änderungshinweis", mapCore.includes("creativecommons.org/licenses/by/4.0") && mapCore.includes("Änderungen:") && page.includes("creativecommons.org/licenses/by/4.0") && page.includes("Änderungen: ausgewählt"));
+// --- Map-Optik 25.12.2026 ---
+const globalsCss = read("../app/globals.css");
+check("Optik: Cluster kleiner (Radius max 17px, mobil kompakt)", mapCore.includes("clusterRadius") && mapCore.includes("Math.min(17,") && mapStudio.includes("clusterRadius(cluster.count, width < 640)") && !mapStudio.includes("Math.min(24,"));
+check("Optik: Cluster-Abstand 44px statt 56px", mapCore.includes("return 44 / worldScale"));
+check("Optik: Startausschnitt fitBounds auf Land-Bounds", mapCore.includes("MAP_LAND_BOUNDS") && mapStudio.includes("fitToLand") && mapStudio.includes("fittedToLand"));
+check("Optik: Gebietslabels aus Eintrags-Regionen, zoomabhängig mit Halo", mapCore.includes("buildRegionLabels") && mapStudio.includes("drawRegionLabels") && mapStudio.includes("strokeText") && mapStudio.includes("label.tier === 2 && map.zoom < 1.5"));
+check("Optik: keine Entwickler-Sprache im Map-UI", !mapStudio.includes("eligible") && !mapStudio.includes("Any-100-Deckel") && mapStudio.includes("Ziele für 100 %"));
+check("Optik: Legende erklärt Cluster/Punkt/grün/orange", mapStudio.includes("Kreis mit Zahl = mehrere Fundorte") && mapStudio.includes("Oranger Rand = Position noch unsicher") && globalsCss.includes(".mapLegend"));
+check("Optik: Suche+Filter gleiche Breite, Segment-Leiste", globalsCss.includes("grid-template-columns:minmax(0,1fr) minmax(0,1fr)") && globalsCss.includes("border-radius:999px"));
+check("Optik: Ingame-Farben satter per Canvas-Filter", mapStudio.includes("saturate(1.45) contrast(1.14)"));
+check("Optik: 3D bleibt Beta", mapCore.includes('"3D Beta"'));
+check("Strike-Schutz: Credits/Lizenzlinks/Änderungshinweise vollständig", mapCore.includes("creativecommons.org/licenses/by/4.0") && mapCore.includes("Location data: GTAVIMap by jeanropke") && mapCore.includes("Änderungen:") && page.includes("creativecommons.org/licenses/by/4.0"));
+check("Strike-Schutz: keine externen Lade-URLs in Map-Dateien", !/src=\"https?:|fetch\(\"https?:|url\(https?:/.test(mapStudio + globalsCss) && networkCheck.ok === true);
 console.log(`\n${pass} bestanden, ${fail} fehlgeschlagen`);
 process.exit(fail ? 1 : 0);

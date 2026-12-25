@@ -52,8 +52,14 @@ export const MAP_WORLD_ZERO = 16384;
 export const MAP_TILE_SIZE = 256;
 export const MAP_MAX_NATIVE_ZOOM = 5;
 /** Startansicht: Mitte der belegten Kartenfläche, nicht der leeren Weltmitte. */
-export const MAP_DEFAULT_CENTER = { x: -500, y: 900 };
+export const MAP_DEFAULT_CENTER = { x: -3500, y: 1000 };
 export const MAP_DEFAULT_ZOOM = 0.55;
+/**
+ * Bounds der belegten Fundorte (374 Marker, x -9114..2056, y -7431..9394)
+ * plus etwas Rand. Der Renderer passt die Startansicht per fitBounds auf
+ * diese Fläche ein, damit ganz Leonida sichtbar ist statt viel Ozean.
+ */
+export const MAP_LAND_BOUNDS = { minX: -9600, maxX: 2600, minY: -7900, maxY: 9900 } as const;
 
 export function ingameTileUrl(z: number, x: number, y: number): string {
   return `/map/ingame/day/${z}/${z},${y},${x}.webp`;
@@ -200,8 +206,46 @@ export function clusterMapEntries(entries: MapEntry[], cellSizeWorld: number): M
   }));
 }
 
-/** Zellgröße so wählen, dass Marker auf dem Bildschirm ~56 px Abstand halten. */
+/** Zellgröße so wählen, dass Marker auf dem Bildschirm ~44 px Abstand halten. */
 export function clusterCellSizeForZoom(zoom: number): number {
   const worldScale = 1024 * Math.pow(2, zoom) / MAP_WORLD_SIZE;
-  return 56 / worldScale;
+  return 44 / worldScale;
+}
+
+/** Cluster-Radius in px: Durchmesser ca. 22-34 px, mobil kompakter. */
+export function clusterRadius(count: number, compact = false): number {
+  const r = Math.min(17, 10 + Math.sqrt(Math.max(1, count)) * 1.4);
+  return compact ? Math.max(10, r * 0.85) : r;
+}
+
+export type RegionLabel = { name: string; x: number; y: number; count: number; tier: 1 | 2 };
+
+/**
+ * Gebietsbeschriftungen nur aus vorhandenen Daten: Gebietsname ist der
+ * Teil der Eintrags-Region vor dem „·“, Position ist der Median der
+ * belegten Marker dieses Gebiets. Nichts erfunden, keine Fremdnamen.
+ */
+export function buildRegionLabels(entries: MapEntry[]): RegionLabel[] {
+  const groups = new Map<string, MapEntry[]>();
+  for (const entry of entries) {
+    const name = (entry.region || "").split("·")[0].trim();
+    if (!name) continue;
+    const group = groups.get(name);
+    if (group) group.push(entry);
+    else groups.set(name, [entry]);
+  }
+  const median = (values: number[]) => {
+    const sorted = [...values].sort((a, b) => a - b);
+    return sorted[Math.floor(sorted.length / 2)];
+  };
+  return [...groups.entries()]
+    .filter(([, group]) => group.length >= 3)
+    .map(([name, group]) => ({
+      name,
+      x: median(group.map(e => e.x)),
+      y: median(group.map(e => e.y)),
+      count: group.length,
+      tier: (group.length >= 8 ? 1 : 2) as 1 | 2,
+    }))
+    .sort((a, b) => b.count - a.count);
 }
