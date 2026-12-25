@@ -102,7 +102,8 @@ export function remapTilePixel(
       case "water": {
         // Tiefenstruktur: Verlauf + dezente Konturbänder wie Bathymetrie.
         const depth = Math.max(0, Math.min(1, lum * 1.9 + (relief - 0.5) * 0.55));
-        const base = ramp([[0, 118, 168], [0, 150, 188], [0, 168, 196], [26, 196, 204]], depth);
+        // Boss 25.12.: Wasser außen/tief etwas dunkler, Flachwasser hell.
+        const base = ramp([[0, 74, 130], [0, 104, 156], [0, 132, 176], [20, 168, 192]], depth);
         const band = Math.abs(((depth * 7) % 1) - 0.5);
         const contour = band > 0.44 ? 1.07 : 1;
         return [clamp(base[0] * contour), clamp(base[1] * contour), clamp(base[2] * contour)];

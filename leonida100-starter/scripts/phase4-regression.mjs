@@ -224,7 +224,7 @@ check("Optik: keine Entwickler-Sprache im Map-UI", !mapStudio.includes("eligible
 check("Optik: Legende erklärt Symbol/Zahl/grün/Raute", mapStudio.includes("Kleines Symbol mit Zahl") && mapStudio.includes("Weißes Symbol = Kategorie") && mapStudio.includes("Grün = gefunden") && mapStudio.includes("Gelbe Raute"));
 check("Optik: Suche+Filter gleiche Breite, Segment-Leiste", globalsCss.includes("grid-template-columns:minmax(0,1fr) minmax(0,1fr)") && globalsCss.includes("border-radius:999px"));
 const palette = read("../lib/map-palette.ts");
-check("Palette: Ingame Poster-Look Türkis/Grün/Hellgrau/Weiß", palette.includes("remapTilePixel") && palette.includes("[0, 168, 196]") && palette.includes("[112, 196, 96]") && mapStudio.includes("remapTileImage"));
+check("Palette: Ingame Poster-Look Türkis/Grün/Hellgrau/Weiß", palette.includes("remapTilePixel") && palette.includes("[0, 74, 130]") && palette.includes("[158, 240, 220]") && palette.includes("[112, 196, 96]") && mapStudio.includes("remapTileImage"));
 check("Palette: Satellit Tiefblau/Türkis/Vegetation/Textur", palette.includes("[4, 42, 84]") && palette.includes("[64, 214, 196]") && palette.includes("texture"));
 check("Palette: keine Fremd-Bilder, nur eigene Tiles umgefärbt", palette.includes("keine Rockstar-/Fan-Bilder") && !/https?:\/\//.test(palette));
 check("Optik: Rasterlinien + große gesperrte County-Labels", mapStudio.includes("Koordinatenraster") && mapStudio.includes("letterSpacing") && mapStudio.includes("Math.min(30,"));
