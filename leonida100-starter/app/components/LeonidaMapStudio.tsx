@@ -7,6 +7,7 @@ import {
   buildRegionLabels,
   clusterCellSizeForZoom,
   clusterRadius,
+  markerSizeForZoom,
   clusterMapEntries,
   filterMapEntries,
   ingameTileUrl,
@@ -34,7 +35,7 @@ import {
 } from "../../lib/map-icons";
 
 /** Weißes Kategorie-Icon (eigenes SVG) in der Leiste. */
-function CategoryIcon({ icon, size = 20 }: { icon: MapIconKey; size?: number }) {
+function CategoryIcon({ icon, size = 16 }: { icon: MapIconKey; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path d={MAP_ICON_PATHS[icon]} fill="currentColor" fillRule="evenodd" />
@@ -207,8 +208,9 @@ function MapCanvas({
       if (!path) { path = new Path2D(MAP_ICON_PATHS[icon]); iconPathCache.set(icon, path); }
       return path;
     };
-    // Ingame-Marker: kleines weißes Kategorie-Icon auf dunklem Grund,
-    // gefunden = grüner Grund + Haken, unsicher = gelbe Raute wie Ingame.
+    // Ingame-Marker: winziges weißes Kategorie-Icon in kleinem dunklem
+    // Kreis (max. 21px, Gesamtansicht 13px), kein großer schwarzer Kasten.
+    // Gefunden = grüner Kreis + Haken, unsicher = gelbe Raute wie Ingame.
     const drawIconBadge = (
       x: number, y: number, icon: MapIconKey,
       opts: { size: number; found?: boolean; warning?: boolean; selected?: boolean; dimmed?: boolean },
@@ -216,17 +218,17 @@ function MapCanvas({
       const size = opts.size;
       const half = size / 2;
       context!.save();
-      context!.shadowColor = "#000a";
-      context!.shadowBlur = 6;
-      context!.fillStyle = opts.found ? "rgba(18,92,64,0.94)" : opts.dimmed ? "rgba(30,34,48,0.88)" : "rgba(13,17,34,0.92)";
+      context!.shadowColor = "rgba(0,0,0,0.55)";
+      context!.shadowBlur = 2;
+      context!.fillStyle = opts.found ? "rgba(18,92,64,0.92)" : opts.dimmed ? "rgba(30,34,48,0.78)" : "rgba(13,17,34,0.85)";
       context!.beginPath();
-      context!.roundRect(x - half, y - half, size, size, 6);
+      context!.arc(x, y, half, 0, Math.PI * 2);
       context!.fill();
       context!.shadowBlur = 0;
-      context!.lineWidth = opts.selected ? 2.4 : 1.4;
-      context!.strokeStyle = opts.selected ? "#ff58ad" : opts.warning ? "#ffb84d" : "rgba(255,255,255,0.75)";
+      context!.lineWidth = opts.selected ? 2 : 1;
+      context!.strokeStyle = opts.selected ? "#ff58ad" : opts.warning ? "#ffb84d" : "rgba(255,255,255,0.65)";
       context!.stroke();
-      const iconSize = size * 0.72;
+      const iconSize = size * 0.78;
       context!.translate(x - iconSize / 2, y - iconSize / 2);
       context!.scale(iconSize / 24, iconSize / 24);
       context!.fillStyle = opts.found ? "#b8ffd9" : "#fff";
@@ -234,28 +236,28 @@ function MapCanvas({
       context!.restore();
       if (opts.warning) {
         context!.save();
-        context!.translate(x + half - 1, y - half + 1);
+        context!.translate(x + half - 0.5, y - half + 0.5);
         context!.rotate(Math.PI / 4);
         context!.fillStyle = "#ffd23e";
         context!.strokeStyle = "#7a5200";
         context!.lineWidth = 1;
-        context!.fillRect(-3.4, -3.4, 6.8, 6.8);
-        context!.strokeRect(-3.4, -3.4, 6.8, 6.8);
+        context!.fillRect(-2.6, -2.6, 5.2, 5.2);
+        context!.strokeRect(-2.6, -2.6, 5.2, 5.2);
         context!.restore();
       }
       if (opts.found) {
         context!.save();
         context!.fillStyle = "#2fbf8f";
         context!.beginPath();
-        context!.arc(x + half - 1, y + half - 1, 6, 0, Math.PI * 2);
+        context!.arc(x + half - 0.5, y + half - 0.5, 4.2, 0, Math.PI * 2);
         context!.fill();
         context!.lineWidth = 1.4;
         context!.strokeStyle = "#fff";
         context!.stroke();
         context!.fillStyle = "#fff";
-        context!.font = "800 8px Inter, Arial, sans-serif";
+        context!.font = "800 6.5px Inter, Arial, sans-serif";
         context!.textAlign = "center";
-        context!.fillText("✓", x + half - 1, y + half + 2);
+        context!.fillText("✓", x + half - 0.5, y + half + 1.8);
         context!.restore();
       }
     };
@@ -306,26 +308,30 @@ function MapCanvas({
         if (x < -80 || x > width + 80 || y < -80 || y > height + 80) continue;
         context!.save();
         if (cluster.count > 1) {
-          const r = clusterRadius(cluster.count, width < 640);
-          hitTargets.push({ x, y, r: Math.max(18, r + 8), entryIds: cluster.entries.map(e => e.id), center: { x: cluster.x, y: cluster.y } });
+          const markerSize = markerSizeForZoom(map.zoom, width < 640);
+          const badgeR = clusterRadius(cluster.count, width < 640);
+          hitTargets.push({ x, y, r: 18, entryIds: cluster.entries.map(e => e.id), center: { x: cluster.x, y: cluster.y } });
           const dominant = cluster.entries[0];
           drawIconBadge(x, y, iconForEntry(dominant.category, dominant.subcategory), {
-            size: Math.max(24, r * 2),
+            size: markerSize,
             found: cluster.foundCount === cluster.count,
             warning: cluster.warningCount > 0,
           });
+          // Kleine, dezente Zähl-Blase (max. 15px) statt knallpinker Riesenblase.
           context!.save();
-          context!.fillStyle = "#ff58ad";
+          const badgeX = x + markerSize / 2 - 1;
+          const badgeY = y - markerSize / 2 + 1;
+          context!.fillStyle = "rgba(27,31,58,0.94)";
           context!.beginPath();
-          context!.arc(x + Math.max(12, r), y - Math.max(12, r), 9, 0, Math.PI * 2);
+          context!.arc(badgeX, badgeY, badgeR, 0, Math.PI * 2);
           context!.fill();
-          context!.lineWidth = 1.6;
-          context!.strokeStyle = "#fff";
+          context!.lineWidth = 1;
+          context!.strokeStyle = "rgba(255,255,255,0.85)";
           context!.stroke();
           context!.fillStyle = "#fff";
-          context!.font = "800 10px Inter, Arial, sans-serif";
+          context!.font = "800 8px Inter, Arial, sans-serif";
           context!.textAlign = "center";
-          context!.fillText(String(cluster.count), x + Math.max(12, r), y - Math.max(12, r) + 3.5);
+          context!.fillText(String(cluster.count), badgeX, badgeY + 2.8);
           context!.restore();
         } else {
           const entry = cluster.entries[0];
@@ -342,7 +348,7 @@ function MapCanvas({
             context!.stroke();
           }
           drawIconBadge(x, y, iconForEntry(entry.category, entry.subcategory), {
-            size: selected ? 30 : 24,
+            size: selected ? 24 : markerSizeForZoom(map.zoom, width < 640),
             found: entry.found,
             warning: !!entry.warning,
             selected,
@@ -353,10 +359,10 @@ function MapCanvas({
             const label = entry.title.length > 34 ? `${entry.title.slice(0, 33)}…` : entry.title;
             const textWidth = context!.measureText(label).width;
             context!.fillStyle = "rgba(8, 11, 19, 0.82)";
-            context!.fillRect(x + 17, y - 11, textWidth + 12, 22);
+            context!.fillRect(x + 13, y - 11, textWidth + 12, 22);
             context!.fillStyle = "#fff";
             context!.textAlign = "left";
-            context!.fillText(label, x + 23, y + 4);
+            context!.fillText(label, x + 19, y + 4);
           }
         }
         context!.restore();
@@ -401,8 +407,8 @@ function MapCanvas({
         const size = label.tier === 1 ? Math.min(27, 15 + map.zoom * 4) : 13;
         context!.font = `800 ${size}px Inter, Arial, sans-serif`;
         try { (context as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = label.tier === 1 ? "3px" : "1px"; } catch { /* ältere Browser */ }
-        context!.lineWidth = 4;
-        context!.strokeStyle = "rgba(6, 12, 22, 0.85)";
+        context!.lineWidth = 5;
+        context!.strokeStyle = "rgba(6, 12, 22, 0.9)";
         context!.strokeText(label.name.toUpperCase(), x, y);
         context!.fillStyle = label.tier === 1 ? "rgba(255,255,255,0.95)" : "rgba(230,240,255,0.9)";
         context!.fillText(label.name.toUpperCase(), x, y);
@@ -881,7 +887,7 @@ export default function LeonidaMapStudio({
           {visibleEntries.length} Marker auf der Karte · {stats.goalCount} Ziele für 100 % · {stats.unmappedCount} Fundorte noch ohne genaue Position
         </div>
         <div className="mapLegend" aria-label="Kartenlegende">
-          <span><i className="legendCluster">12</i> Symbol mit Zahl = mehrere Fundorte, antippen zoomt rein</span>
+          <span><i className="legendCluster">12</i> Kleines Symbol mit Zahl = mehrere Fundorte, antippen zoomt rein</span>
           <span><i className="legendDot" /> Weißes Symbol = Kategorie des Fundorts, links filterbar</span>
           <span><i className="legendDone" /> Grün = gefunden</span>
           <span><i className="legendWarn" /> Gelbe Raute = Position noch unsicher</span>

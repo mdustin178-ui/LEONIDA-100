@@ -216,13 +216,22 @@ export function clusterMapEntries(entries: MapEntry[], cellSizeWorld: number): M
 /** Zellgröße so wählen, dass Marker auf dem Bildschirm ~44 px Abstand halten. */
 export function clusterCellSizeForZoom(zoom: number): number {
   const worldScale = 1024 * Math.pow(2, zoom) / MAP_WORLD_SIZE;
-  return 44 / worldScale;
+  // Gesamtansicht stärker clustern (wenige, kleine Symbole, Karte sichtbar),
+  // beim Reinzoomen feiner auflösen.
+  const cellPx = zoom < 1 ? 56 : zoom < 2 ? 44 : 34;
+  return cellPx / worldScale;
 }
 
-/** Cluster-Radius in px: Durchmesser ca. 18-28 px, mobil kompakter. */
+/** Marker-Größe in px, zoomabhängig: Gesamtansicht winzig, nah max. 21px. */
+export function markerSizeForZoom(zoom: number, compact = false): number {
+  const base = zoom < 1 ? 13 : zoom < 1.8 ? 16 : zoom < 2.8 ? 19 : 21;
+  return compact ? Math.round(base * 0.92) : base;
+}
+
+/** Cluster-Zähl-Badge-Radius in px: Durchmesser max. 15px, dezent. */
 export function clusterRadius(count: number, compact = false): number {
-  const r = Math.min(14, 8 + Math.sqrt(Math.max(1, count)) * 1.2);
-  return compact ? Math.max(10, r * 0.85) : r;
+  const r = count >= 10 ? 7.5 : 6.5;
+  return compact ? r * 0.92 : r;
 }
 
 export type RegionLabel = { name: string; x: number; y: number; count: number; tier: 1 | 2 };

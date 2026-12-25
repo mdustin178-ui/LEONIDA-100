@@ -216,12 +216,12 @@ check("Rechte: Dexo-Einträge ohne Marker-Koordinate", meta.filter(m => (m.coord
 check("Credits: Lizenzlinks + Änderungshinweis", mapCore.includes("creativecommons.org/licenses/by/4.0") && mapCore.includes("Änderungen:") && page.includes("creativecommons.org/licenses/by/4.0") && page.includes("Änderungen: ausgewählt"));
 // --- Map-Optik 25.12.2026 ---
 const globalsCss = read("../app/globals.css");
-check("Optik: Cluster kleiner (Radius max 14px, mobil kompakt)", mapCore.includes("clusterRadius") && mapCore.includes("Math.min(14,") && mapStudio.includes("clusterRadius(cluster.count, width < 640)") && !mapStudio.includes("Math.min(24,"));
-check("Optik: Cluster-Abstand 44px statt 56px", mapCore.includes("return 44 / worldScale"));
+check("Optik: Marker winzig zoomabhängig (13-21px, kein Kasten)", mapCore.includes("markerSizeForZoom") && mapCore.includes("zoom < 1 ? 13") && mapStudio.includes("markerSizeForZoom(map.zoom, width < 640)") && !mapStudio.includes("roundRect(x - half"));
+check("Optik: Gesamtansicht stärker clustern (56/44/34px)", mapCore.includes("zoom < 1 ? 56 : zoom < 2 ? 44 : 34") && mapCore.includes("return cellPx / worldScale"));
 check("Optik: Startausschnitt fitBounds auf Land-Bounds", mapCore.includes("MAP_LAND_BOUNDS") && mapStudio.includes("fitToLand") && mapStudio.includes("fittedToLand"));
 check("Optik: Gebietslabels aus Eintrags-Regionen, zoomabhängig mit Halo", mapCore.includes("buildRegionLabels") && mapStudio.includes("drawRegionLabels") && mapStudio.includes("strokeText") && mapStudio.includes("label.tier === 2 && map.zoom < 1.5"));
 check("Optik: keine Entwickler-Sprache im Map-UI", !mapStudio.includes("eligible") && !mapStudio.includes("Any-100-Deckel") && mapStudio.includes("Ziele für 100 %"));
-check("Optik: Legende erklärt Symbol/Zahl/grün/Raute", mapStudio.includes("Symbol mit Zahl") && mapStudio.includes("Weißes Symbol = Kategorie") && mapStudio.includes("Grün = gefunden") && mapStudio.includes("Gelbe Raute"));
+check("Optik: Legende erklärt Symbol/Zahl/grün/Raute", mapStudio.includes("Kleines Symbol mit Zahl") && mapStudio.includes("Weißes Symbol = Kategorie") && mapStudio.includes("Grün = gefunden") && mapStudio.includes("Gelbe Raute"));
 check("Optik: Suche+Filter gleiche Breite, Segment-Leiste", globalsCss.includes("grid-template-columns:minmax(0,1fr) minmax(0,1fr)") && globalsCss.includes("border-radius:999px"));
 const palette = read("../lib/map-palette.ts");
 check("Palette: Ingame Poster-Look Türkis/Grün/Hellgrau/Weiß", palette.includes("remapTilePixel") && palette.includes("[0, 168, 196]") && palette.includes("[112, 196, 96]") && mapStudio.includes("remapTileImage"));
@@ -235,5 +235,7 @@ check("Strike-Schutz: keine externen Lade-URLs in Map-Dateien", !/src=\"https?:|
 check("Icons: eigene SVG-Kategorie-Icons + Leiste", mapIcons.includes("MAP_CATEGORY_GROUPS") && mapIcons.includes("keine Rockstar-Assets") && mapStudio.includes("mapCategoryRail") && mapStudio.includes("drawIconBadge") && mapStudio.includes("Kategorien filtern"));
 check("Icons: gefunden grün, unsicher gelbe Raute", mapStudio.includes("18,92,64") && mapStudio.includes("#ffd23e") && mapStudio.includes("Gelbe Raute = Position noch unsicher"));
 check("Icons: Gruppen decken Kategorien ab", ["waink-scans","cocaine-flamingos","weapons","vehicles","loot","animals","collectibles","random-events","shops"].every(c => mapIcons.includes(c)));
+check("Optik: Zähl-Badge max 15px dezent dunkel statt Pink", mapCore.includes("count >= 10 ? 7.5 : 6.5") && mapStudio.includes("rgba(27,31,58,0.94)") && !mapStudio.includes('fillStyle = "#ff58ad";\n          context!.beginPath();\n          context!.arc(x + Math.max(12, r)'));
+check("Optik: Kategorie-Leiste schmal (38/34px), Labels über Markern", globalsCss.includes("width:38px") && globalsCss.includes("width:34px") && mapStudio.indexOf("drawEntryMarkers();") < mapStudio.indexOf("drawRegionLabels();", mapStudio.indexOf("drawEntryMarkers();")));
 console.log(`\n${pass} bestanden, ${fail} fehlgeschlagen`);
 process.exit(fail ? 1 : 0);
