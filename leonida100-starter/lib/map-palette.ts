@@ -50,8 +50,9 @@ export function classifyTilePixel(r: number, g: number, b: number): TilePixelKin
 
 /**
  * Färbt einen Pixel in die Zielpalette um.
- * ingame: Poster-Look (Türkis-Ozean, grünes Relief-Land, hellgraue Stadt,
- * weiße Straßen). satellite: stilisierte Satelliten-Palette aus denselben
+ * ingame: Vice-City-Poster-Look (kräftiges Türkis, sattes Grün,
+ * helles Rosa-Grau in der Stadt, weiße Straßen; Kontrast so, dass
+ * Straßen, Labels und Icons klar erkennbar bleiben). satellite: stilisierte Satelliten-Palette aus denselben
  * eigenen Kartendaten (tiefblauer Ozean, türkise Riffe, Vegetationsgrün
  * mit Textur, graue Stadt, Sandstrände) – keine echten Satellitenbilder.
  */
@@ -67,11 +68,13 @@ export function remapTilePixel(
 
   if (style === "ingame") {
     switch (kind) {
-      case "water": return mix([0, 118, 168], [0, 168, 196], lum * 1.6);
-      case "shallow": return mix([38, 196, 196], [120, 232, 214], Math.min(1, lum));
+      case "water": return mix([0, 104, 164], [0, 168, 196], lum * 1.6);
+      case "shallow": return mix([24, 204, 198], [128, 238, 218], Math.min(1, lum));
       case "city": {
-        const v = 196 + n2 * 34;
-        return [clamp(v), clamp(v + 3), clamp(v + 8)];
+        // Helles Rosa-Grau (Vice-City-Akzent, dezent), dunkler als die
+        // weißen Straßen, damit das Straßennetz erkennbar bleibt.
+        const v = 186 + n2 * 30;
+        return [clamp(v + 14), clamp(v), clamp(v + 10)];
       }
       case "sand": return mix([238, 224, 168], [250, 240, 196], n2);
       case "road": return [252, 252, 250];
@@ -79,7 +82,7 @@ export function remapTilePixel(
       default: {
         // Land: Grün-Abstufungen mit Relief-Wirkung über Helligkeit+Rauschen.
         const t = Math.max(0, Math.min(1, (lum - 0.55) * 1.9 + (n2 - 0.5) * 0.35));
-        const base = mix([34, 128, 62], [112, 196, 96], t);
+        const base = mix([26, 132, 64], [112, 196, 96], t);
         const relief = 0.92 + n * 0.16;
         return [clamp(base[0] * relief), clamp(base[1] * relief), clamp(base[2] * relief)];
       }
