@@ -933,20 +933,29 @@ export default function LeonidaMapStudio({
               onClick={() => setActiveGroups(new Set(MAP_CATEGORY_GROUPS.map(group => group.id)))}
             >
               <CategoryIcon icon="all" />
+              <small>Alle</small>
+              {activeGroups.size === MAP_CATEGORY_GROUPS.length && <i className="railDiamond" aria-hidden="true" />}
             </button>
-            {MAP_CATEGORY_GROUPS.filter(group => (groupCounts.get(group.id) ?? 0) > 0).map(group => (
-              <button
-                key={group.id}
-                className={activeGroups.has(group.id) ? "active" : ""}
-                title={`${group.label} (${groupCounts.get(group.id)} Marker) ${activeGroups.has(group.id) ? "ausblenden" : "einblenden"}`}
-                aria-label={`${group.label} ${activeGroups.has(group.id) ? "ausblenden" : "einblenden"}`}
-                aria-pressed={activeGroups.has(group.id)}
-                onClick={() => toggleGroup(group.id)}
-              >
-                <CategoryIcon icon={group.icon} />
-                <small>{group.label}</small>
-              </button>
-            ))}
+            {MAP_CATEGORY_GROUPS.map(group => {
+              const count = groupCounts.get(group.id) ?? 0;
+              const soon = count === 0;
+              const active = activeGroups.has(group.id) && !soon;
+              return (
+                <button
+                  key={group.id}
+                  className={`${active ? "active" : ""}${soon ? " soon" : ""}`}
+                  title={soon ? `${group.label}: bald, noch keine Daten (0 Marker)` : `${group.label} (${count} Marker) ${active ? "ausblenden" : "einblenden"}`}
+                  aria-label={soon ? `${group.label}: bald, noch keine Daten` : `${group.label} ${active ? "ausblenden" : "einblenden"}`}
+                  aria-pressed={soon ? undefined : active}
+                  aria-disabled={soon || undefined}
+                  onClick={() => { if (!soon) toggleGroup(group.id); }}
+                >
+                  <CategoryIcon icon={group.icon} />
+                  <small>{soon ? "bald" : group.label}</small>
+                  {active && <i className="railDiamond" aria-hidden="true" />}
+                </button>
+              );
+            })}
           </nav>
         )}
         <div className="mapZoomControls" role="group" aria-label="Karte zoomen">

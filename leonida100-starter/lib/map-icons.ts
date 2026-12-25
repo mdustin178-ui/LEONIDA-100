@@ -61,26 +61,47 @@ export type MapCategoryGroup = {
   subcategoryIncludes?: string;
 };
 
+/**
+ * Linke Icon-Leiste exakt in der Reihenfolge von Dustins Ingame-Foto:
+ * Navigation/Pfeil, Karte/Buch, Geldsack, H, Lupe, Auto, Pistole,
+ * T-Shirt, Besteck. Eigene SVG-Icons im gleichen Stil, keine
+ * Rockstar-Assets. Gesundheit/Kleidung/Essen haben noch keine Daten
+ * (ehrlich 0 / bald, nichts erfunden) und sind als vorbereitete
+ * Filter sichtbar. Alle vorhandenen Kategorien sind einer Gruppe
+ * zugeordnet, damit kein Marker durch die Leiste verschwindet.
+ */
 export const MAP_CATEGORY_GROUPS: MapCategoryGroup[] = [
-  { id: "waink", label: "WAiNK-Scans", icon: "scan", categories: ["waink-scans"] },
-  { id: "flamingos", label: "Flamingos", icon: "flamingo", categories: ["cocaine-flamingos"] },
-  { id: "basketball", label: "Basketball", icon: "basketball", categories: ["activities"], subcategoryIncludes: "Basketball" },
-  { id: "weapons", label: "Waffen", icon: "weapon", categories: ["weapons"] },
+  { id: "collect", label: "Sammeln", icon: "collectible", categories: ["collectibles", "waink-scans", "cocaine-flamingos", "easter-eggs", "corrections"] },
+  { id: "money", label: "Geld", icon: "loot", categories: ["loot", "shops"] },
+  { id: "health", label: "Gesundheit", icon: "health", categories: ["health"] },
+  { id: "discover", label: "Entdecken", icon: "search", categories: ["random-events", "animals", "activities"] },
   { id: "vehicles", label: "Fahrzeuge", icon: "vehicle", categories: ["vehicles"] },
-  { id: "loot", label: "Beute & Geld", icon: "loot", categories: ["loot"] },
-  { id: "activities", label: "Aktivitäten", icon: "activity", categories: ["activities"] },
-  { id: "animals", label: "Tiere", icon: "animal", categories: ["animals"] },
-  { id: "collectibles", label: "Sammelobjekte", icon: "collectible", categories: ["collectibles"] },
-  { id: "events", label: "Ereignisse", icon: "event", categories: ["random-events"] },
-  { id: "shops", label: "Shops", icon: "shop", categories: ["shops"] },
-  { id: "easter", label: "Easter Eggs", icon: "easter", categories: ["easter-eggs", "corrections"] },
+  { id: "weapons", label: "Waffen", icon: "weapon", categories: ["weapons"] },
+  { id: "clothing", label: "Kleidung", icon: "clothing", categories: ["clothing"] },
+  { id: "food", label: "Essen", icon: "food", categories: ["food"] },
 ];
 
 /** Icon für einen Eintrag aus Kategorie + Unterkategorie ableiten. */
+const ENTRY_ICONS: Record<string, MapIconKey> = {
+  "waink-scans": "scan",
+  "cocaine-flamingos": "flamingo",
+  weapons: "weapon",
+  vehicles: "vehicle",
+  loot: "loot",
+  activities: "activity",
+  animals: "animal",
+  collectibles: "collectible",
+  "random-events": "event",
+  shops: "shop",
+  "easter-eggs": "easter",
+  corrections: "info",
+  health: "health",
+  clothing: "clothing",
+  food: "food",
+};
 export function iconForEntry(category: string, subcategory = ""): MapIconKey {
   if (category === "activities" && subcategory.includes("Basketball")) return "basketball";
-  const group = MAP_CATEGORY_GROUPS.find(g => g.categories.includes(category) && !g.subcategoryIncludes);
-  return group?.icon ?? "info";
+  return ENTRY_ICONS[category] ?? "info";
 }
 
 /** Gehört ein Eintrag zu einer Filter-Gruppe? */
@@ -90,7 +111,5 @@ export function entryInGroup(
 ): boolean {
   if (!group.categories.includes(entry.category)) return false;
   if (group.subcategoryIncludes) return entry.subcategory.includes(group.subcategoryIncludes);
-  // Basketball hat eine eigene Gruppe, nicht doppelt in Aktivitäten zählen.
-  if (group.id === "activities" && entry.subcategory.includes("Basketball")) return false;
   return true;
 }

@@ -1313,6 +1313,11 @@ body{
 @media(max-width:640px){
   .mapCategoryRail{left:6px;top:6px;padding:3px 1px}
   .mapCategoryRail button{width:34px;padding:4px 1px}
-  .mapCategoryRail button small{display:none}
+  .mapCategoryRail button small{font-size:6px;max-width:32px}
   .mapEntryCard{left:48px}
 }
+
+/* Gelbe Rauten-Markierung + bald-Filter in der Icon-Leiste (Foto-Stil) */
+.mapCategoryRail .railDiamond{position:absolute;right:3px;top:50%;width:6px;height:6px;background:#ffd23e;border:1px solid #7a5200;transform:translateY(-50%) rotate(45deg)}
+.mapCategoryRail button.soon{opacity:.38;cursor:default}
+.mapCategoryRail button.soon small{color:#ffd23e}
