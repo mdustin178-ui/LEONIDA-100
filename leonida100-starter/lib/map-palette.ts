@@ -28,6 +28,33 @@ function noise(x: number, y: number, seed: number): number {
   return (((h ^ (h >> 16)) >>> 0) % 1000) / 1000;
 }
 
+/**
+ * Weiches Wert-Rauschen (Spec v1.0): bilineare Interpolation über ein
+ * grobes Hash-Gitter plus feinere Oktaven. Erzeugt Relief, Vegetations-
+ * flecken und Ozean-Tiefenstruktur wie auf einer gedruckten Poster-Karte
+ * statt körnigem Pixelrauschen oder flachen Farbflächen.
+ */
+function smoothNoise(x: number, y: number, seed: number, cell: number): number {
+  const gx = x / cell, gy = y / cell;
+  const x0 = Math.floor(gx), y0 = Math.floor(gy);
+  const fx = gx - x0, fy = gy - y0;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const a = noise(x0, y0, seed), b = noise(x0 + 1, y0, seed);
+  const c = noise(x0, y0 + 1, seed), d = noise(x0 + 1, y0 + 1, seed);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+}
+function reliefNoise(x: number, y: number, seed: number): number {
+  return smoothNoise(x, y, seed, 96) * 0.5
+    + smoothNoise(x, y, seed + 11, 40) * 0.32
+    + smoothNoise(x, y, seed + 23, 15) * 0.18;
+}
+/** Mehrstufiger Farbverlauf über Stützpunkte (Poster-Abstufungen). */
+function ramp(stops: Rgb[], t: number): Rgb {
+  const c = Math.max(0, Math.min(0.9999, t));
+  const i = Math.floor(c * (stops.length - 1));
+  return mix(stops[i], stops[i + 1], c * (stops.length - 1) - i);
+}
+
 export type TilePixelKind = "water" | "shallow" | "city" | "land" | "sand" | "road" | "dark";
 
 /** Klassifiziert einen Tile-Pixel anhand der Ausgangsfarben. */
@@ -67,32 +94,49 @@ export function remapTilePixel(
   const n2 = noise(x >> 3, y >> 3, seed + 7);
 
   if (style === "ingame") {
+    // Spec v1.0 Poster: leuchtend türkiser Ozean mit Tiefenbändern,
+    // sattes natürliches Grün mit Relief, grau/hellgraue Städte klar
+    // abgegrenzt, weiße abgestufte Straßen, keine Neon-Effekte.
+    const relief = reliefNoise(x, y, seed);
     switch (kind) {
-      case "water": return mix([0, 104, 164], [0, 168, 196], lum * 1.6);
-      case "shallow": return mix([24, 204, 198], [128, 238, 218], Math.min(1, lum));
-      case "city": {
-        // Helles Rosa-Grau (Vice-City-Akzent, dezent), dunkler als die
-        // weißen Straßen, damit das Straßennetz erkennbar bleibt.
-        const v = 186 + n2 * 30;
-        return [clamp(v + 14), clamp(v), clamp(v + 10)];
+      case "water": {
+        // Tiefenstruktur: Verlauf + dezente Konturbänder wie Bathymetrie.
+        const depth = Math.max(0, Math.min(1, lum * 1.9 + (relief - 0.5) * 0.55));
+        const base = ramp([[0, 118, 168], [0, 150, 188], [0, 168, 196], [26, 196, 204]], depth);
+        const band = Math.abs(((depth * 7) % 1) - 0.5);
+        const contour = band > 0.44 ? 1.07 : 1;
+        return [clamp(base[0] * contour), clamp(base[1] * contour), clamp(base[2] * contour)];
       }
-      case "sand": return mix([238, 224, 168], [250, 240, 196], n2);
+      case "shallow": {
+        const t = Math.max(0, Math.min(1, lum * 0.85 + (relief - 0.5) * 0.4));
+        return ramp([[32, 198, 196], [92, 224, 208], [158, 240, 220]], t);
+      }
+      case "city": {
+        // Hellgrau mit feiner Blockstruktur, klar vom Grün abgegrenzt,
+        // dunkler als weiße Straßen.
+        const block = smoothNoise(x, y, seed + 31, 9);
+        const v = 188 + block * 26 + (relief - 0.5) * 14;
+        return [clamp(v + 6), clamp(v + 4), clamp(v + 12)];
+      }
+      case "sand": return ramp([[232, 216, 160], [246, 236, 192]], relief);
       case "road": return [252, 252, 250];
-      case "dark": return mix([24, 92, 52], [36, 118, 64], n2);
+      case "dark": return ramp([[22, 78, 46], [38, 106, 58]], relief);
       default: {
-        // Land: Grün-Abstufungen mit Relief-Wirkung über Helligkeit+Rauschen.
-        const t = Math.max(0, Math.min(1, (lum - 0.55) * 1.9 + (n2 - 0.5) * 0.35));
-        const base = mix([26, 132, 64], [112, 196, 96], t);
-        const relief = 0.92 + n * 0.16;
-        return [clamp(base[0] * relief), clamp(base[1] * relief), clamp(base[2] * relief)];
+        // Land: Wald -> Wiese -> helles Tiefland, Relief über weiches
+        // Rauschen + Ausgangshelligkeit, natürlich statt Neon.
+        const t = Math.max(0, Math.min(1, (lum - 0.5) * 1.55 + (relief - 0.5) * 0.85));
+        const base = ramp([[30, 104, 56], [52, 138, 66], [86, 168, 80], [112, 196, 96]], t);
+        const shade = 0.94 + relief * 0.12;
+        return [clamp(base[0] * shade), clamp(base[1] * shade), clamp(base[2] * shade)];
       }
     }
   }
 
-  // satellite
+  // satellite: gleiche Logik, stilisiert aus eigenen Tiles
+  const sRelief = reliefNoise(x, y, seed + 41);
   switch (kind) {
-    case "water": return mix([4, 42, 84], [8, 84, 128], lum * 1.7 + n2 * 0.12);
-    case "shallow": return mix([16, 150, 158], [64, 214, 196], Math.min(1, lum + n2 * 0.15));
+    case "water": return ramp([[4, 42, 84], [6, 66, 108], [10, 96, 136]], Math.max(0, Math.min(1, lum * 1.7 + (sRelief - 0.5) * 0.5)));
+    case "shallow": return ramp([[16, 150, 158], [64, 214, 196]], Math.min(1, lum + (sRelief - 0.5) * 0.35));
     case "city": {
       const v = 118 + n * 46 + n2 * 22;
       return [clamp(v), clamp(v + 2), clamp(v + 5)];
@@ -101,9 +145,9 @@ export function remapTilePixel(
     case "road": return [196, 198, 200];
     case "dark": return mix([38, 52, 36], [64, 74, 48], n2);
     default: {
-      const t = Math.max(0, Math.min(1, (lum - 0.5) * 1.7 + (n2 - 0.5) * 0.5));
-      const base = mix([28, 84, 38], [96, 150, 66], t);
-      const texture = 0.82 + n * 0.36;
+      const t = Math.max(0, Math.min(1, (lum - 0.5) * 1.6 + (sRelief - 0.5) * 0.9));
+      const base = ramp([[26, 76, 34], [52, 112, 46], [96, 150, 66]], t);
+      const texture = 0.86 + sRelief * 0.28 + n * 0.08;
       return [clamp(base[0] * texture), clamp(base[1] * texture), clamp(base[2] * texture)];
     }
   }
@@ -130,12 +174,35 @@ export function remapTileImage(
     ctx.drawImage(image, 0, 0);
     const data = ctx.getImageData(0, 0, w, h);
     const px = data.data;
+    const orig = new Uint8ClampedArray(px);
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const i = (y * w + x) * 4;
         if (px[i + 3] === 0) continue;
         const [nr, ng, nb] = remapTilePixel(px[i], px[i + 1], px[i + 2], style, x, y, seed);
         px[i] = nr; px[i + 1] = ng; px[i + 2] = nb;
+      }
+    }
+    // Kanten-Pass (Spec v1.0): helle Küstenlinie Wasser/Land und feine
+    // Stadt-/Straßenkanten aus der Klassifikation, damit Küsten, Inseln
+    // und Stadtgrenzen wie auf dem Poster klar lesbar sind.
+    const kinds = new Uint8Array(w * h);
+    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+      const i = (yy * w + xx) * 4;
+      kinds[yy * w + xx] = px[i + 3] === 0 ? 255 : "water shallow city land sand road dark".split(" ").indexOf(classifyTilePixel(orig[i], orig[i + 1], orig[i + 2]));
+    }
+    for (let yy = 1; yy < h - 1; yy++) for (let xx = 1; xx < w - 1; xx++) {
+      const k = kinds[yy * w + xx];
+      if (k === 255) continue;
+      const right = kinds[yy * w + xx + 1], down = kinds[(yy + 1) * w + xx];
+      const i = (yy * w + xx) * 4;
+      const isWater = k <= 1, neighborWater = right <= 1 || down <= 1;
+      if (isWater !== neighborWater && k !== 5) {
+        // Küste: auf Wasserseite helles Türkis-Weiß, auf Landseite Sandrand
+        if (isWater) { px[i] = clamp(px[i] * 0.55 + 150); px[i + 1] = clamp(px[i + 1] * 0.6 + 110); px[i + 2] = clamp(px[i + 2] * 0.6 + 105); }
+        else if (style === "ingame") { px[i] = clamp(px[i] * 0.7 + 72); px[i + 1] = clamp(px[i + 1] * 0.7 + 64); px[i + 2] = clamp(px[i + 2] * 0.7 + 42); }
+      } else if (k === 2 && (right === 3 || down === 3)) {
+        px[i] = clamp(px[i] * 0.88); px[i + 1] = clamp(px[i + 1] * 0.88); px[i + 2] = clamp(px[i + 2] * 0.9);
       }
     }
     ctx.putImageData(data, 0, 0);

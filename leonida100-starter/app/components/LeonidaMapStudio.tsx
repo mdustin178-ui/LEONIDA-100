@@ -404,10 +404,10 @@ function MapCanvas({
         if (x < 40 || x > width - 40 || y < 24 || y > height - 16) continue;
         if (drawn.some(d => Math.hypot(d.x - x, d.y - y) < 86)) continue;
         drawn.push({ x, y });
-        const size = label.tier === 1 ? Math.min(27, 15 + map.zoom * 4) : 13;
+        const size = label.tier === 1 ? Math.min(30, 16 + map.zoom * 4.5) : Math.min(14, 10 + map.zoom * 1.2);
         context!.font = `800 ${size}px Inter, Arial, sans-serif`;
         try { (context as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = label.tier === 1 ? "3px" : "1px"; } catch { /* ältere Browser */ }
-        context!.lineWidth = 5;
+        context!.lineWidth = label.tier === 1 ? 5 : 3.5;
         context!.strokeStyle = "rgba(6, 12, 22, 0.9)";
         context!.strokeText(label.name.toUpperCase(), x, y);
         context!.fillStyle = label.tier === 1 ? "rgba(255,255,255,0.95)" : "rgba(230,240,255,0.9)";
@@ -484,19 +484,41 @@ function MapCanvas({
       context!.restore();
 
       if (styleRef.current === "ingame") {
-        // Dezente Rasterlinien wie auf Dustins Poster-Referenz.
+        // Feines Koordinatenraster wie auf der Poster-Referenz (Spec v1.0):
+        // Linien im Welt-Raster plus Spalten-/Zeilen-Koordinaten am Rand.
         context!.save();
-        context!.strokeStyle = "rgba(255,255,255,0.16)";
-        context!.lineWidth = 1;
-        const step = Math.max(56, drawSize / 2);
-        context!.beginPath();
-        for (let gx = ((offsetX % step) + step) % step; gx < width; gx += step) {
-          context!.moveTo(gx, 0); context!.lineTo(gx, height);
+        const gridWorld = 4096;
+        const gridPx = gridWorld * worldScale();
+        if (gridPx > 42) {
+          context!.strokeStyle = "rgba(255,255,255,0.20)";
+          context!.lineWidth = 1;
+          context!.beginPath();
+          const startCol = Math.ceil(screenToWorld(0, 0).x / gridWorld);
+          const endCol = Math.floor(screenToWorld(width, 0).x / gridWorld);
+          for (let col = startCol; col <= endCol; col++) {
+            const gx = worldToScreen({ x: col * gridWorld, y: 0 }).x;
+            context!.moveTo(gx, 0); context!.lineTo(gx, height);
+          }
+          const startRow = Math.ceil(screenToWorld(0, height).y / gridWorld);
+          const endRow = Math.floor(screenToWorld(0, 0).y / gridWorld);
+          for (let row = startRow; row <= endRow; row++) {
+            const gy = worldToScreen({ x: 0, y: row * gridWorld }).y;
+            context!.moveTo(0, gy); context!.lineTo(width, gy);
+          }
+          context!.stroke();
+          // Koordinaten-Beschriftung (1-9 / A-M) dezent am oberen/linken Rand
+          context!.font = "700 9px Inter, Arial, sans-serif";
+          context!.fillStyle = "rgba(255,255,255,0.75)";
+          context!.textAlign = "center";
+          for (let col = startCol; col <= endCol; col++) {
+            const gx = worldToScreen({ x: (col + 0.5) * gridWorld, y: 0 }).x;
+            if (gx > 52 && gx < width - 8) context!.fillText(String(((col % 9) + 9) % 9 + 1), gx, 12);
+          }
+          for (let row = startRow; row <= endRow; row++) {
+            const gy = worldToScreen({ x: 0, y: (row + 0.5) * gridWorld }).y;
+            if (gy > 16 && gy < height - 8) context!.fillText(String.fromCharCode(65 + (((-row) % 13) + 13) % 13), width - 10, gy + 3);
+          }
         }
-        for (let gy = ((offsetY % step) + step) % step; gy < height; gy += step) {
-          context!.moveTo(0, gy); context!.lineTo(width, gy);
-        }
-        context!.stroke();
         context!.restore();
       }
 
