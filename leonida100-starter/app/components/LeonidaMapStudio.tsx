@@ -25,6 +25,22 @@ import {
   type MapFilter,
 } from "../../lib/map-core";
 import { remapTileImage, type MapPaletteStyle } from "../../lib/map-palette";
+import {
+  entryInGroup,
+  iconForEntry,
+  MAP_CATEGORY_GROUPS,
+  MAP_ICON_PATHS,
+  type MapIconKey,
+} from "../../lib/map-icons";
+
+/** Weißes Kategorie-Icon (eigenes SVG) in der Leiste. */
+function CategoryIcon({ icon, size = 20 }: { icon: MapIconKey; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d={MAP_ICON_PATHS[icon]} fill="currentColor" fillRule="evenodd" />
+    </svg>
+  );
+}
 
 type MapView = "ingame" | "gtav" | "satellite";
 type MapPoint = { x: number; y: number };
@@ -185,6 +201,65 @@ function MapCanvas({
       context!.drawImage(src, sx, sy, sw, sh, dx, dy, size, size);
     }
 
+    const iconPathCache = new Map<MapIconKey, Path2D>();
+    const getIconPath = (icon: MapIconKey): Path2D => {
+      let path = iconPathCache.get(icon);
+      if (!path) { path = new Path2D(MAP_ICON_PATHS[icon]); iconPathCache.set(icon, path); }
+      return path;
+    };
+    // Ingame-Marker: kleines weißes Kategorie-Icon auf dunklem Grund,
+    // gefunden = grüner Grund + Haken, unsicher = gelbe Raute wie Ingame.
+    const drawIconBadge = (
+      x: number, y: number, icon: MapIconKey,
+      opts: { size: number; found?: boolean; warning?: boolean; selected?: boolean; dimmed?: boolean },
+    ) => {
+      const size = opts.size;
+      const half = size / 2;
+      context!.save();
+      context!.shadowColor = "#000a";
+      context!.shadowBlur = 6;
+      context!.fillStyle = opts.found ? "rgba(18,92,64,0.94)" : opts.dimmed ? "rgba(30,34,48,0.88)" : "rgba(13,17,34,0.92)";
+      context!.beginPath();
+      context!.roundRect(x - half, y - half, size, size, 6);
+      context!.fill();
+      context!.shadowBlur = 0;
+      context!.lineWidth = opts.selected ? 2.4 : 1.4;
+      context!.strokeStyle = opts.selected ? "#ff58ad" : opts.warning ? "#ffb84d" : "rgba(255,255,255,0.75)";
+      context!.stroke();
+      const iconSize = size * 0.72;
+      context!.translate(x - iconSize / 2, y - iconSize / 2);
+      context!.scale(iconSize / 24, iconSize / 24);
+      context!.fillStyle = opts.found ? "#b8ffd9" : "#fff";
+      context!.fill(getIconPath(icon), "evenodd");
+      context!.restore();
+      if (opts.warning) {
+        context!.save();
+        context!.translate(x + half - 1, y - half + 1);
+        context!.rotate(Math.PI / 4);
+        context!.fillStyle = "#ffd23e";
+        context!.strokeStyle = "#7a5200";
+        context!.lineWidth = 1;
+        context!.fillRect(-3.4, -3.4, 6.8, 6.8);
+        context!.strokeRect(-3.4, -3.4, 6.8, 6.8);
+        context!.restore();
+      }
+      if (opts.found) {
+        context!.save();
+        context!.fillStyle = "#2fbf8f";
+        context!.beginPath();
+        context!.arc(x + half - 1, y + half - 1, 6, 0, Math.PI * 2);
+        context!.fill();
+        context!.lineWidth = 1.4;
+        context!.strokeStyle = "#fff";
+        context!.stroke();
+        context!.fillStyle = "#fff";
+        context!.font = "800 8px Inter, Arial, sans-serif";
+        context!.textAlign = "center";
+        context!.fillText("✓", x + half - 1, y + half + 2);
+        context!.restore();
+      }
+    };
+
     function drawEntryMarkers() {
       hitTargets.length = 0;
       if (focusTarget) {
@@ -232,25 +307,30 @@ function MapCanvas({
         context!.save();
         if (cluster.count > 1) {
           const r = clusterRadius(cluster.count, width < 640);
-          hitTargets.push({ x, y, r: r + 6, entryIds: cluster.entries.map(e => e.id), center: { x: cluster.x, y: cluster.y } });
-          context!.shadowColor = "#000a";
-          context!.shadowBlur = 10;
-          context!.fillStyle = cluster.foundCount === cluster.count ? "rgba(22,101,72,0.92)" : "rgba(16,42,72,0.88)";
+          hitTargets.push({ x, y, r: Math.max(18, r + 8), entryIds: cluster.entries.map(e => e.id), center: { x: cluster.x, y: cluster.y } });
+          const dominant = cluster.entries[0];
+          drawIconBadge(x, y, iconForEntry(dominant.category, dominant.subcategory), {
+            size: Math.max(24, r * 2),
+            found: cluster.foundCount === cluster.count,
+            warning: cluster.warningCount > 0,
+          });
+          context!.save();
+          context!.fillStyle = "#ff58ad";
           context!.beginPath();
-          context!.arc(x, y, r, 0, Math.PI * 2);
+          context!.arc(x + Math.max(12, r), y - Math.max(12, r), 9, 0, Math.PI * 2);
           context!.fill();
-          context!.lineWidth = 2;
-          context!.strokeStyle = cluster.warningCount > 0 ? "#ffb84d" : "rgba(255,255,255,0.92)";
+          context!.lineWidth = 1.6;
+          context!.strokeStyle = "#fff";
           context!.stroke();
-          context!.shadowBlur = 0;
           context!.fillStyle = "#fff";
-          context!.font = "800 11px Inter, Arial, sans-serif";
+          context!.font = "800 10px Inter, Arial, sans-serif";
           context!.textAlign = "center";
-          context!.fillText(String(cluster.count), x, y + 4);
+          context!.fillText(String(cluster.count), x + Math.max(12, r), y - Math.max(12, r) + 3.5);
+          context!.restore();
         } else {
           const entry = cluster.entries[0];
           const selected = entry.id === selectedRef.current;
-          hitTargets.push({ x, y, r: 16, entryIds: [entry.id], center: { x: entry.x, y: entry.y } });
+          hitTargets.push({ x, y, r: 18, entryIds: [entry.id], center: { x: entry.x, y: entry.y } });
           if (entry.precision === "area" && entry.radius) {
             const areaRadius = Math.max(18, entry.radius * worldScale());
             context!.fillStyle = "rgba(255, 88, 173, 0.14)";
@@ -261,31 +341,22 @@ function MapCanvas({
             context!.fill();
             context!.stroke();
           }
-          context!.shadowColor = "#000b";
-          context!.shadowBlur = 8;
-          context!.fillStyle = entry.found ? "#2fbf8f" : entry.countsTowardGoal ? "#ff4fa3" : "#8b93a7";
-          context!.beginPath();
-          context!.arc(x, y, selected ? 9 : 6, 0, Math.PI * 2);
-          context!.fill();
-          context!.lineWidth = selected ? 3 : 2;
-          context!.strokeStyle = entry.warning ? "#ffb84d" : "#fff";
-          context!.stroke();
-          context!.shadowBlur = 0;
-          if (entry.found) {
-            context!.fillStyle = "#fff";
-            context!.font = "800 9px Inter, Arial, sans-serif";
-            context!.textAlign = "center";
-            context!.fillText("✓", x, y + 3);
-          }
+          drawIconBadge(x, y, iconForEntry(entry.category, entry.subcategory), {
+            size: selected ? 30 : 24,
+            found: entry.found,
+            warning: !!entry.warning,
+            selected,
+            dimmed: !entry.countsTowardGoal,
+          });
           if (map.zoom >= 2.2 || selected) {
             context!.font = "700 11px Inter, Arial, sans-serif";
             const label = entry.title.length > 34 ? `${entry.title.slice(0, 33)}…` : entry.title;
             const textWidth = context!.measureText(label).width;
             context!.fillStyle = "rgba(8, 11, 19, 0.82)";
-            context!.fillRect(x + 12, y - 11, textWidth + 12, 22);
+            context!.fillRect(x + 17, y - 11, textWidth + 12, 22);
             context!.fillStyle = "#fff";
             context!.textAlign = "left";
-            context!.fillText(label, x + 18, y + 4);
+            context!.fillText(label, x + 23, y + 4);
           }
         }
         context!.restore();
@@ -624,6 +695,16 @@ export default function LeonidaMapStudio({
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<MapFilter>("all");
   const [selected, setSelected] = useState<MapEntry | null>(null);
+  const [activeGroups, setActiveGroups] = useState<Set<string>>(
+    () => new Set(MAP_CATEGORY_GROUPS.map(group => group.id)),
+  );
+  const toggleGroup = useCallback((id: string) => {
+    setActiveGroups(current => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }, []);
   const controlsRef = useRef<{
     zoomBy: (delta: number) => void;
     reset: () => void;
@@ -631,9 +712,19 @@ export default function LeonidaMapStudio({
   } | null>(null);
 
   const { entries, stats } = useMemo(() => buildMapEntries(locations, found), [locations, found]);
+  const groupCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const group of MAP_CATEGORY_GROUPS) {
+      counts.set(group.id, entries.filter(entry => entryInGroup(entry, group)).length);
+    }
+    return counts;
+  }, [entries]);
   const visibleEntries = useMemo(
-    () => filterMapEntries(entries, { query, filter }),
-    [entries, query, filter],
+    () => filterMapEntries(entries, { query, filter })
+      .filter(entry => MAP_CATEGORY_GROUPS.some(
+        group => activeGroups.has(group.id) && entryInGroup(entry, group),
+      )),
+    [entries, query, filter, activeGroups],
   );
   const searchResults = useMemo(
     () => (query.trim() ? visibleEntries.slice(0, 8) : []),
@@ -790,10 +881,10 @@ export default function LeonidaMapStudio({
           {visibleEntries.length} Marker auf der Karte · {stats.goalCount} Ziele für 100 % · {stats.unmappedCount} Fundorte noch ohne genaue Position
         </div>
         <div className="mapLegend" aria-label="Kartenlegende">
-          <span><i className="legendCluster">12</i> Kreis mit Zahl = mehrere Fundorte, antippen zoomt rein</span>
-          <span><i className="legendDot" /> Punkt = einzelner Fundort</span>
+          <span><i className="legendCluster">12</i> Symbol mit Zahl = mehrere Fundorte, antippen zoomt rein</span>
+          <span><i className="legendDot" /> Weißes Symbol = Kategorie des Fundorts, links filterbar</span>
           <span><i className="legendDone" /> Grün = gefunden</span>
-          <span><i className="legendWarn" /> Oranger Rand = Position noch unsicher</span>
+          <span><i className="legendWarn" /> Gelbe Raute = Position noch unsicher</span>
         </div>
         {searchResults.length > 0 && (
           <div className="mapSearchResults">
@@ -827,6 +918,31 @@ export default function LeonidaMapStudio({
             onSelectEntry={setSelected}
             controlsRef={controlsRef}
           />
+        {!focusTarget && (
+          <nav className="mapCategoryRail" aria-label="Kategorien filtern">
+            <button
+              className={activeGroups.size === MAP_CATEGORY_GROUPS.length ? "active" : ""}
+              title="Alle Kategorien anzeigen"
+              aria-label="Alle Kategorien anzeigen"
+              onClick={() => setActiveGroups(new Set(MAP_CATEGORY_GROUPS.map(group => group.id)))}
+            >
+              <CategoryIcon icon="all" />
+            </button>
+            {MAP_CATEGORY_GROUPS.filter(group => (groupCounts.get(group.id) ?? 0) > 0).map(group => (
+              <button
+                key={group.id}
+                className={activeGroups.has(group.id) ? "active" : ""}
+                title={`${group.label} (${groupCounts.get(group.id)} Marker) ${activeGroups.has(group.id) ? "ausblenden" : "einblenden"}`}
+                aria-label={`${group.label} ${activeGroups.has(group.id) ? "ausblenden" : "einblenden"}`}
+                aria-pressed={activeGroups.has(group.id)}
+                onClick={() => toggleGroup(group.id)}
+              >
+                <CategoryIcon icon={group.icon} />
+                <small>{group.label}</small>
+              </button>
+            ))}
+          </nav>
+        )}
         <div className="mapZoomControls" role="group" aria-label="Karte zoomen">
             <button aria-label="Hineinzoomen" onClick={() => controlsRef.current?.zoomBy(0.6)}>＋</button>
             <button aria-label="Herauszoomen" onClick={() => controlsRef.current?.zoomBy(-0.6)}>−</button>

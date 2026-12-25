@@ -11,6 +11,7 @@ const adapter = read("../lib/location-adapter.ts");
 const page = read("../app/page.tsx");
 const mapStudio = read("../app/components/LeonidaMapStudio.tsx");
 const mapCore = read("../lib/map-core.ts");
+const mapIcons = read("../lib/map-icons.ts");
 const locationsTs = read("../data/locations.ts");
 const integrationDoc = read("../data/PHASE5_INTEGRATION.md");
 let pass = 0, fail = 0;
@@ -220,7 +221,7 @@ check("Optik: Cluster-Abstand 44px statt 56px", mapCore.includes("return 44 / wo
 check("Optik: Startausschnitt fitBounds auf Land-Bounds", mapCore.includes("MAP_LAND_BOUNDS") && mapStudio.includes("fitToLand") && mapStudio.includes("fittedToLand"));
 check("Optik: Gebietslabels aus Eintrags-Regionen, zoomabhängig mit Halo", mapCore.includes("buildRegionLabels") && mapStudio.includes("drawRegionLabels") && mapStudio.includes("strokeText") && mapStudio.includes("label.tier === 2 && map.zoom < 1.5"));
 check("Optik: keine Entwickler-Sprache im Map-UI", !mapStudio.includes("eligible") && !mapStudio.includes("Any-100-Deckel") && mapStudio.includes("Ziele für 100 %"));
-check("Optik: Legende erklärt Cluster/Punkt/grün/orange", mapStudio.includes("Kreis mit Zahl = mehrere Fundorte") && mapStudio.includes("Oranger Rand = Position noch unsicher") && globalsCss.includes(".mapLegend"));
+check("Optik: Legende erklärt Symbol/Zahl/grün/Raute", mapStudio.includes("Symbol mit Zahl") && mapStudio.includes("Weißes Symbol = Kategorie") && mapStudio.includes("Grün = gefunden") && mapStudio.includes("Gelbe Raute"));
 check("Optik: Suche+Filter gleiche Breite, Segment-Leiste", globalsCss.includes("grid-template-columns:minmax(0,1fr) minmax(0,1fr)") && globalsCss.includes("border-radius:999px"));
 const palette = read("../lib/map-palette.ts");
 check("Palette: Ingame Poster-Look Türkis/Grün/Hellgrau/Weiß", palette.includes("remapTilePixel") && palette.includes("[0, 168, 196]") && palette.includes("[112, 196, 96]") && mapStudio.includes("remapTileImage"));
@@ -231,5 +232,8 @@ check("Zoom scharf: ceil-Tile-Stufe, nie hochskalieren, Max-Zoom 6", mapStudio.i
 check("Optik: 3D bleibt Beta", mapCore.includes('"3D Beta"'));
 check("Strike-Schutz: Credits/Lizenzlinks/Änderungshinweise vollständig", mapCore.includes("creativecommons.org/licenses/by/4.0") && mapCore.includes("Location data: GTAVIMap by jeanropke") && mapCore.includes("Änderungen:") && page.includes("creativecommons.org/licenses/by/4.0"));
 check("Strike-Schutz: keine externen Lade-URLs in Map-Dateien", !/src=\"https?:|fetch\(\"https?:|url\(https?:/.test(mapStudio + globalsCss) && networkCheck.ok === true);
+check("Icons: eigene SVG-Kategorie-Icons + Leiste", mapIcons.includes("MAP_CATEGORY_GROUPS") && mapIcons.includes("keine Rockstar-Assets") && mapStudio.includes("mapCategoryRail") && mapStudio.includes("drawIconBadge") && mapStudio.includes("Kategorien filtern"));
+check("Icons: gefunden grün, unsicher gelbe Raute", mapStudio.includes("18,92,64") && mapStudio.includes("#ffd23e") && mapStudio.includes("Gelbe Raute = Position noch unsicher"));
+check("Icons: Gruppen decken Kategorien ab", ["waink-scans","cocaine-flamingos","weapons","vehicles","loot","animals","collectibles","random-events","shops"].every(c => mapIcons.includes(c)));
 console.log(`\n${pass} bestanden, ${fail} fehlgeschlagen`);
 process.exit(fail ? 1 : 0);
