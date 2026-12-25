@@ -50,3 +50,5 @@ oder Hotlinks zur Laufzeit.
   Dexo-Koordinaten als Marker ausgeliefert; Dexo diente nur als
   Provenienz/Cross-Check.
 - **Open GTA 6 Map / GTADB:** CC BY 4.0 mit Attribution wie oben.
+
+Stand 25.12.2026: Map-Optik fertig, Vercel-Account blockiert, Merge erst nach Freigabe.

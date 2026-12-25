@@ -23,7 +23,7 @@ export type MapViewId = "ingame" | "gtav" | "satellite" | "atlas" | "explorer3d"
 export const MAP_VIEWS: { id: MapViewId; label: string; internalPath: string | null; placeholder?: boolean }[] = [
   { id: "ingame", label: "Ingame 2D", internalPath: null },
   { id: "gtav", label: "GTA-V-Style", internalPath: null },
-  { id: "satellite", label: "Satellit 2D", internalPath: null, placeholder: true },
+  { id: "satellite", label: "Satellit 2D", internalPath: null },
   { id: "atlas", label: "Atlas 2D", internalPath: "/atlas/index.html" },
   { id: "explorer3d", label: "3D Beta", internalPath: "/atlas/index.html?view=3d" },
 ];
@@ -51,9 +51,22 @@ export const MAP_WORLD_SIZE = 32768;
 export const MAP_WORLD_ZERO = 16384;
 export const MAP_TILE_SIZE = 256;
 export const MAP_MAX_NATIVE_ZOOM = 5;
+/**
+ * Tiles sind nativ 1024x1024 px, werden aber auf 256 CSS-px gezeichnet.
+ * Bis Zoom 6 (512 CSS-px je Tile, auf Retina 1024 Geräte-px) wird nie
+ * über die native Auflösung hochskaliert: Reinzoomen bleibt scharf,
+ * darüber wird der Zoom begrenzt statt pixelig zu werden.
+ */
+export const MAP_MAX_ZOOM = 6;
 /** Startansicht: Mitte der belegten Kartenfläche, nicht der leeren Weltmitte. */
-export const MAP_DEFAULT_CENTER = { x: -500, y: 900 };
+export const MAP_DEFAULT_CENTER = { x: -3500, y: 1000 };
 export const MAP_DEFAULT_ZOOM = 0.55;
+/**
+ * Bounds der belegten Fundorte (374 Marker, x -9114..2056, y -7431..9394)
+ * plus etwas Rand. Der Renderer passt die Startansicht per fitBounds auf
+ * diese Fläche ein, damit ganz Leonida sichtbar ist statt viel Ozean.
+ */
+export const MAP_LAND_BOUNDS = { minX: -9600, maxX: 2600, minY: -7900, maxY: 9900 } as const;
 
 export function ingameTileUrl(z: number, x: number, y: number): string {
   return `/map/ingame/day/${z}/${z},${y},${x}.webp`;
@@ -200,8 +213,55 @@ export function clusterMapEntries(entries: MapEntry[], cellSizeWorld: number): M
   }));
 }
 
-/** Zellgröße so wählen, dass Marker auf dem Bildschirm ~56 px Abstand halten. */
+/** Zellgröße so wählen, dass Marker auf dem Bildschirm ~44 px Abstand halten. */
 export function clusterCellSizeForZoom(zoom: number): number {
   const worldScale = 1024 * Math.pow(2, zoom) / MAP_WORLD_SIZE;
-  return 56 / worldScale;
+  // Gesamtansicht stärker clustern (wenige, kleine Symbole, Karte sichtbar),
+  // beim Reinzoomen feiner auflösen.
+  const cellPx = zoom < 1 ? 56 : zoom < 2 ? 44 : 34;
+  return cellPx / worldScale;
+}
+
+/** Marker-Größe in px, zoomabhängig: Gesamtansicht winzig, nah max. 21px. */
+export function markerSizeForZoom(zoom: number, compact = false): number {
+  const base = zoom < 1 ? 13 : zoom < 1.8 ? 16 : zoom < 2.8 ? 19 : 21;
+  return compact ? Math.round(base * 0.92) : base;
+}
+
+/** Cluster-Zähl-Badge-Radius in px: Durchmesser max. 15px, dezent. */
+export function clusterRadius(count: number, compact = false): number {
+  const r = count >= 10 ? 7.5 : 6.5;
+  return compact ? r * 0.92 : r;
+}
+
+export type RegionLabel = { name: string; x: number; y: number; count: number; tier: 1 | 2 };
+
+/**
+ * Gebietsbeschriftungen nur aus vorhandenen Daten: Gebietsname ist der
+ * Teil der Eintrags-Region vor dem „·“, Position ist der Median der
+ * belegten Marker dieses Gebiets. Nichts erfunden, keine Fremdnamen.
+ */
+export function buildRegionLabels(entries: MapEntry[]): RegionLabel[] {
+  const groups = new Map<string, MapEntry[]>();
+  for (const entry of entries) {
+    const name = (entry.region || "").split("·")[0].trim();
+    if (!name) continue;
+    const group = groups.get(name);
+    if (group) group.push(entry);
+    else groups.set(name, [entry]);
+  }
+  const median = (values: number[]) => {
+    const sorted = [...values].sort((a, b) => a - b);
+    return sorted[Math.floor(sorted.length / 2)];
+  };
+  return [...groups.entries()]
+    .filter(([, group]) => group.length >= 3)
+    .map(([name, group]) => ({
+      name,
+      x: median(group.map(e => e.x)),
+      y: median(group.map(e => e.y)),
+      count: group.length,
+      tier: (group.length >= 8 ? 1 : 2) as 1 | 2,
+    }))
+    .sort((a, b) => b.count - a.count);
 }

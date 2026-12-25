@@ -4,14 +4,19 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import type { EnrichedLocation } from "../../lib/location-adapter";
 import {
   buildMapEntries,
+  buildRegionLabels,
   clusterCellSizeForZoom,
+  clusterRadius,
+  markerSizeForZoom,
   clusterMapEntries,
   filterMapEntries,
   ingameTileUrl,
   MAP_ATTRIBUTION,
   MAP_DEFAULT_CENTER,
   MAP_DEFAULT_ZOOM,
+  MAP_LAND_BOUNDS,
   MAP_MAX_NATIVE_ZOOM,
+  MAP_MAX_ZOOM,
   MAP_TILE_SIZE,
   MAP_VIEWS,
   MAP_WORLD_SIZE,
@@ -20,6 +25,23 @@ import {
   type MapEntry,
   type MapFilter,
 } from "../../lib/map-core";
+import { remapTileImage, type MapPaletteStyle } from "../../lib/map-palette";
+import {
+  entryInGroup,
+  iconForEntry,
+  MAP_CATEGORY_GROUPS,
+  MAP_ICON_PATHS,
+  type MapIconKey,
+} from "../../lib/map-icons";
+
+/** Weißes Kategorie-Icon (eigenes SVG) in der Leiste. */
+function CategoryIcon({ icon, size = 16 }: { icon: MapIconKey; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d={MAP_ICON_PATHS[icon]} fill="currentColor" fillRule="evenodd" />
+    </svg>
+  );
+}
 
 type MapView = "ingame" | "gtav" | "satellite";
 type MapPoint = { x: number; y: number };
@@ -51,7 +73,7 @@ function MapCanvas({
   onSelectEntry,
   controlsRef,
 }: {
-  style: "ingame" | "gtav";
+  style: "ingame" | "gtav" | "satellite";
   entries: MapEntry[];
   markers: MapMarker[];
   placingMarker: boolean;
@@ -73,6 +95,7 @@ function MapCanvas({
   const onSelectRef = useRef(onSelectEntry);
   const selectedRef = useRef(selectedId);
   const styleRef = useRef(style);
+  const redrawRef = useRef<(() => void) | null>(null);
 
   useEffect(() => { entriesRef.current = entries; }, [entries]);
   useEffect(() => { markerRef.current = markers; }, [markers]);
@@ -80,7 +103,7 @@ function MapCanvas({
   useEffect(() => { onPlaceRef.current = onPlaceMarker; }, [onPlaceMarker]);
   useEffect(() => { onSelectRef.current = onSelectEntry; }, [onSelectEntry]);
   useEffect(() => { selectedRef.current = selectedId; }, [selectedId]);
-  useEffect(() => { styleRef.current = style; }, [style]);
+  useEffect(() => { styleRef.current = style; redrawRef.current?.(); }, [style]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -89,6 +112,18 @@ function MapCanvas({
     const mapCanvas: HTMLCanvasElement = canvas;
 
     const tileCache = new Map<string, TileRecord>();
+    const remapCache = new Map<string, HTMLCanvasElement | null>();
+    const getRemappedTile = (z: number, x: number, y: number, image: HTMLImageElement, style: MapPaletteStyle) => {
+      const key = `${style}/${z}/${x}/${y}`;
+      if (remapCache.has(key)) return remapCache.get(key) ?? null;
+      const remapped = remapTileImage(image, style, z * 100000 + x * 1000 + y);
+      remapCache.set(key, remapped);
+      if (remapCache.size > 420) {
+        const oldest = remapCache.keys().next().value;
+        if (oldest) remapCache.delete(oldest);
+      }
+      return remapped;
+    };
     const hitTargets: HitTarget[] = [];
     let width = 1;
     let height = 1;
@@ -98,6 +133,8 @@ function MapCanvas({
       centerY: focusTarget?.y ?? MAP_DEFAULT_CENTER.y,
       zoom: focusTarget ? 3.15 : MAP_DEFAULT_ZOOM,
     };
+    const regionLabels = buildRegionLabels(entriesRef.current);
+    let fittedToLand = !!focusTarget;
     const pointers = new Map<number, { x: number; y: number }>();
     let moved = false;
     let downX = 0;
@@ -134,7 +171,20 @@ function MapCanvas({
         y: map.centerY - (screenY - height / 2) / scale,
       };
     };
-    const clampZoom = (zoom: number) => Math.max(0, Math.min(MAP_MAX_NATIVE_ZOOM, zoom));
+    const clampZoom = (zoom: number) => Math.max(0, Math.min(MAP_MAX_ZOOM, zoom));
+    // Startausschnitt: ganz Leonida (Bounds der belegten Marker) einpassen,
+    // statt mit viel leerem Ozean zu starten.
+    const fitToLand = () => {
+      const rect = mapCanvas.getBoundingClientRect();
+      const w = Math.max(1, rect.width);
+      const h = Math.max(1, rect.height);
+      const boundsW = MAP_LAND_BOUNDS.maxX - MAP_LAND_BOUNDS.minX;
+      const boundsH = MAP_LAND_BOUNDS.maxY - MAP_LAND_BOUNDS.minY;
+      const scale = Math.min((w - 24) / boundsW, (h - 24) / boundsH);
+      map.centerX = (MAP_LAND_BOUNDS.minX + MAP_LAND_BOUNDS.maxX) / 2;
+      map.centerY = (MAP_LAND_BOUNDS.minY + MAP_LAND_BOUNDS.maxY) / 2;
+      map.zoom = clampZoom(Math.log2(scale * MAP_WORLD_SIZE / 1024));
+    };
 
     function drawFallback(z: number, x: number, y: number, dx: number, dy: number, size: number) {
       if (z <= 0) return;
@@ -146,8 +196,71 @@ function MapCanvas({
       const sy = (y - parentY * 2) * parent.image.naturalHeight / 2;
       const sw = parent.image.naturalWidth / 2;
       const sh = parent.image.naturalHeight / 2;
-      context!.drawImage(parent.image, sx, sy, sw, sh, dx, dy, size, size);
+      const src = styleRef.current === "gtav"
+        ? parent.image
+        : getRemappedTile(z - 1, parentX, parentY, parent.image, styleRef.current) ?? parent.image;
+      context!.drawImage(src, sx, sy, sw, sh, dx, dy, size, size);
     }
+
+    const iconPathCache = new Map<MapIconKey, Path2D>();
+    const getIconPath = (icon: MapIconKey): Path2D => {
+      let path = iconPathCache.get(icon);
+      if (!path) { path = new Path2D(MAP_ICON_PATHS[icon]); iconPathCache.set(icon, path); }
+      return path;
+    };
+    // Ingame-Marker: winziges weißes Kategorie-Icon in kleinem dunklem
+    // Kreis (max. 21px, Gesamtansicht 13px), kein großer schwarzer Kasten.
+    // Gefunden = grüner Kreis + Haken, unsicher = gelbe Raute wie Ingame.
+    const drawIconBadge = (
+      x: number, y: number, icon: MapIconKey,
+      opts: { size: number; found?: boolean; warning?: boolean; selected?: boolean; dimmed?: boolean },
+    ) => {
+      const size = opts.size;
+      const half = size / 2;
+      context!.save();
+      context!.shadowColor = "rgba(0,0,0,0.55)";
+      context!.shadowBlur = 2;
+      context!.fillStyle = opts.found ? "rgba(18,92,64,0.92)" : opts.dimmed ? "rgba(30,34,48,0.78)" : "rgba(13,17,34,0.85)";
+      context!.beginPath();
+      context!.arc(x, y, half, 0, Math.PI * 2);
+      context!.fill();
+      context!.shadowBlur = 0;
+      context!.lineWidth = opts.selected ? 2 : 1;
+      context!.strokeStyle = opts.selected ? "#ff58ad" : opts.warning ? "#ffb84d" : "rgba(255,255,255,0.65)";
+      context!.stroke();
+      const iconSize = size * 0.78;
+      context!.translate(x - iconSize / 2, y - iconSize / 2);
+      context!.scale(iconSize / 24, iconSize / 24);
+      context!.fillStyle = opts.found ? "#b8ffd9" : "#fff";
+      context!.fill(getIconPath(icon), "evenodd");
+      context!.restore();
+      if (opts.warning) {
+        context!.save();
+        context!.translate(x + half - 0.5, y - half + 0.5);
+        context!.rotate(Math.PI / 4);
+        context!.fillStyle = "#ffd23e";
+        context!.strokeStyle = "#7a5200";
+        context!.lineWidth = 1;
+        context!.fillRect(-2.6, -2.6, 5.2, 5.2);
+        context!.strokeRect(-2.6, -2.6, 5.2, 5.2);
+        context!.restore();
+      }
+      if (opts.found) {
+        context!.save();
+        context!.fillStyle = "#2fbf8f";
+        context!.beginPath();
+        context!.arc(x + half - 0.5, y + half - 0.5, 4.2, 0, Math.PI * 2);
+        context!.fill();
+        context!.lineWidth = 1.4;
+        context!.strokeStyle = "#fff";
+        context!.stroke();
+        context!.fillStyle = "#fff";
+        context!.font = "800 6.5px Inter, Arial, sans-serif";
+        context!.textAlign = "center";
+        context!.fillText("✓", x + half - 0.5, y + half + 1.8);
+        context!.restore();
+      }
+    };
 
     function drawEntryMarkers() {
       hitTargets.length = 0;
@@ -195,26 +308,35 @@ function MapCanvas({
         if (x < -80 || x > width + 80 || y < -80 || y > height + 80) continue;
         context!.save();
         if (cluster.count > 1) {
-          const r = Math.min(24, 13 + Math.sqrt(cluster.count) * 2.2);
-          hitTargets.push({ x, y, r: r + 6, entryIds: cluster.entries.map(e => e.id), center: { x: cluster.x, y: cluster.y } });
-          context!.shadowColor = "#000a";
-          context!.shadowBlur = 10;
-          context!.fillStyle = cluster.foundCount === cluster.count ? "#1d7a5f" : "#8e2a63";
+          const markerSize = markerSizeForZoom(map.zoom, width < 640);
+          const badgeR = clusterRadius(cluster.count, width < 640);
+          hitTargets.push({ x, y, r: 18, entryIds: cluster.entries.map(e => e.id), center: { x: cluster.x, y: cluster.y } });
+          const dominant = cluster.entries[0];
+          drawIconBadge(x, y, iconForEntry(dominant.category, dominant.subcategory), {
+            size: markerSize,
+            found: cluster.foundCount === cluster.count,
+            warning: cluster.warningCount > 0,
+          });
+          // Kleine, dezente Zähl-Blase (max. 15px) statt knallpinker Riesenblase.
+          context!.save();
+          const badgeX = x + markerSize / 2 - 1;
+          const badgeY = y - markerSize / 2 + 1;
+          context!.fillStyle = "rgba(27,31,58,0.94)";
           context!.beginPath();
-          context!.arc(x, y, r, 0, Math.PI * 2);
+          context!.arc(badgeX, badgeY, badgeR, 0, Math.PI * 2);
           context!.fill();
-          context!.lineWidth = 2;
-          context!.strokeStyle = cluster.warningCount > 0 ? "#ffb84d" : "#ffd7ec";
+          context!.lineWidth = 1;
+          context!.strokeStyle = "rgba(255,255,255,0.85)";
           context!.stroke();
-          context!.shadowBlur = 0;
           context!.fillStyle = "#fff";
-          context!.font = "800 12px Inter, Arial, sans-serif";
+          context!.font = "800 8px Inter, Arial, sans-serif";
           context!.textAlign = "center";
-          context!.fillText(String(cluster.count), x, y + 4);
+          context!.fillText(String(cluster.count), badgeX, badgeY + 2.8);
+          context!.restore();
         } else {
           const entry = cluster.entries[0];
           const selected = entry.id === selectedRef.current;
-          hitTargets.push({ x, y, r: 16, entryIds: [entry.id], center: { x: entry.x, y: entry.y } });
+          hitTargets.push({ x, y, r: 18, entryIds: [entry.id], center: { x: entry.x, y: entry.y } });
           if (entry.precision === "area" && entry.radius) {
             const areaRadius = Math.max(18, entry.radius * worldScale());
             context!.fillStyle = "rgba(255, 88, 173, 0.14)";
@@ -225,31 +347,22 @@ function MapCanvas({
             context!.fill();
             context!.stroke();
           }
-          context!.shadowColor = "#000b";
-          context!.shadowBlur = 8;
-          context!.fillStyle = entry.found ? "#2fbf8f" : entry.countsTowardGoal ? "#ff4fa3" : "#8b93a7";
-          context!.beginPath();
-          context!.arc(x, y, selected ? 10 : 7, 0, Math.PI * 2);
-          context!.fill();
-          context!.lineWidth = selected ? 3 : 2;
-          context!.strokeStyle = entry.warning ? "#ffb84d" : "#fff";
-          context!.stroke();
-          context!.shadowBlur = 0;
-          if (entry.found) {
-            context!.fillStyle = "#fff";
-            context!.font = "800 9px Inter, Arial, sans-serif";
-            context!.textAlign = "center";
-            context!.fillText("✓", x, y + 3);
-          }
+          drawIconBadge(x, y, iconForEntry(entry.category, entry.subcategory), {
+            size: selected ? 24 : markerSizeForZoom(map.zoom, width < 640),
+            found: entry.found,
+            warning: !!entry.warning,
+            selected,
+            dimmed: !entry.countsTowardGoal,
+          });
           if (map.zoom >= 2.2 || selected) {
             context!.font = "700 11px Inter, Arial, sans-serif";
             const label = entry.title.length > 34 ? `${entry.title.slice(0, 33)}…` : entry.title;
             const textWidth = context!.measureText(label).width;
             context!.fillStyle = "rgba(8, 11, 19, 0.82)";
-            context!.fillRect(x + 12, y - 11, textWidth + 12, 22);
+            context!.fillRect(x + 13, y - 11, textWidth + 12, 22);
             context!.fillStyle = "#fff";
             context!.textAlign = "left";
-            context!.fillText(label, x + 18, y + 4);
+            context!.fillText(label, x + 19, y + 4);
           }
         }
         context!.restore();
@@ -280,8 +393,33 @@ function MapCanvas({
       }
     }
 
+    function drawRegionLabels() {
+      if (focusTarget) return;
+      const drawn: { x: number; y: number }[] = [];
+      context!.save();
+      context!.textAlign = "center";
+      for (const label of regionLabels) {
+        if (label.tier === 2 && map.zoom < 1.5) continue;
+        const { x, y } = worldToScreen(label);
+        if (x < 40 || x > width - 40 || y < 24 || y > height - 16) continue;
+        if (drawn.some(d => Math.hypot(d.x - x, d.y - y) < 86)) continue;
+        drawn.push({ x, y });
+        const size = label.tier === 1 ? Math.min(27, 15 + map.zoom * 4) : 13;
+        context!.font = `800 ${size}px Inter, Arial, sans-serif`;
+        try { (context as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = label.tier === 1 ? "3px" : "1px"; } catch { /* ältere Browser */ }
+        context!.lineWidth = 5;
+        context!.strokeStyle = "rgba(6, 12, 22, 0.9)";
+        context!.strokeText(label.name.toUpperCase(), x, y);
+        context!.fillStyle = label.tier === 1 ? "rgba(255,255,255,0.95)" : "rgba(230,240,255,0.9)";
+        context!.fillText(label.name.toUpperCase(), x, y);
+      }
+      try { (context as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = "0px"; } catch { /* ignore */ }
+      context!.restore();
+    }
+
     function draw() {
       raf = 0;
+      if (!fittedToLand) { fitToLand(); fittedToLand = true; }
       const rect = mapCanvas.getBoundingClientRect();
       width = Math.max(1, rect.width);
       height = Math.max(1, rect.height);
@@ -293,12 +431,16 @@ function MapCanvas({
         mapCanvas.height = pixelHeight;
       }
       context!.setTransform(dpr, 0, 0, dpr, 0, 0);
+      context!.imageSmoothingEnabled = true;
+      context!.imageSmoothingQuality = "high";
       context!.clearRect(0, 0, width, height);
       const gtav = styleRef.current === "gtav";
-      context!.fillStyle = gtav ? "#cfc7ab" : "#101924";
+      context!.fillStyle = gtav ? "#cfc7ab" : styleRef.current === "satellite" ? "#042a54" : "#0092b4";
       context!.fillRect(0, 0, width, height);
 
-      const z = Math.max(0, Math.min(MAP_MAX_NATIVE_ZOOM, Math.floor(map.zoom)));
+      // Höchste passende Tile-Stufe wählen (ceil statt floor): Tiles
+      // werden nur herunter-, nie hochskaliert -> scharf beim Reinzoomen.
+      const z = Math.max(0, Math.min(MAP_MAX_NATIVE_ZOOM, Math.ceil(map.zoom)));
       const scale = Math.pow(2, map.zoom - z);
       const drawSize = MAP_TILE_SIZE * scale;
       const baseScale = 1024 * Math.pow(2, z) / MAP_WORLD_SIZE;
@@ -320,6 +462,8 @@ function MapCanvas({
         // helle Kartenfarben statt fremder Tile-Quelle.
         context!.filter = "sepia(0.55) saturate(0.35) contrast(1.05) brightness(1.1)";
       }
+      // Ingame/Satellit: eigene Tiles per Canvas-Palette umgefärbt
+      // (lib/map-palette.ts), keine Fremd-Bilder, alles intern.
       for (let y = minY; y <= maxY; y++) {
         for (let x = minX; x <= maxX; x++) {
           const dx = offsetX + x * drawSize;
@@ -327,7 +471,10 @@ function MapCanvas({
           const tile = getTile(z, x, y);
           if (tile.status === "loaded") {
             loadedVisibleTiles++;
-            context!.drawImage(tile.image, dx, dy, drawSize, drawSize);
+            const src = gtav
+              ? tile.image
+              : getRemappedTile(z, x, y, tile.image, styleRef.current as MapPaletteStyle) ?? tile.image;
+            context!.drawImage(src, dx, dy, drawSize, drawSize);
           } else {
             if (tile.status === "failed") failedVisibleTiles++;
             drawFallback(z, x, y, dx, dy, drawSize);
@@ -335,6 +482,23 @@ function MapCanvas({
         }
       }
       context!.restore();
+
+      if (styleRef.current === "ingame") {
+        // Dezente Rasterlinien wie auf Dustins Poster-Referenz.
+        context!.save();
+        context!.strokeStyle = "rgba(255,255,255,0.16)";
+        context!.lineWidth = 1;
+        const step = Math.max(56, drawSize / 2);
+        context!.beginPath();
+        for (let gx = ((offsetX % step) + step) % step; gx < width; gx += step) {
+          context!.moveTo(gx, 0); context!.lineTo(gx, height);
+        }
+        for (let gy = ((offsetY % step) + step) % step; gy < height; gy += step) {
+          context!.moveTo(0, gy); context!.lineTo(width, gy);
+        }
+        context!.stroke();
+        context!.restore();
+      }
 
       if (loadedVisibleTiles === 0) {
         const label = failedVisibleTiles > 0
@@ -351,6 +515,7 @@ function MapCanvas({
       }
 
       drawEntryMarkers();
+      drawRegionLabels();
 
       if (placingRef.current) {
         context!.save();
@@ -367,6 +532,7 @@ function MapCanvas({
     function scheduleDraw() {
       if (!raf) raf = requestAnimationFrame(draw);
     }
+    redrawRef.current = scheduleDraw;
 
     controlsRef.current = {
       zoomBy: (delta: number) => {
@@ -374,9 +540,7 @@ function MapCanvas({
         scheduleDraw();
       },
       reset: () => {
-        map.centerX = MAP_DEFAULT_CENTER.x;
-        map.centerY = MAP_DEFAULT_CENTER.y;
-        map.zoom = MAP_DEFAULT_ZOOM;
+        fitToLand();
         scheduleDraw();
       },
       centerOn: (point: MapPoint, zoom?: number) => {
@@ -498,6 +662,7 @@ function MapCanvas({
       mapCanvas.removeEventListener("pointercancel", onPointerCancel);
       mapCanvas.removeEventListener("wheel", onWheel);
       tileCache.clear();
+      remapCache.clear();
       if (raf) cancelAnimationFrame(raf);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -510,21 +675,6 @@ function MapCanvas({
   }, [placingMarker]);
 
   return <canvas ref={canvasRef} className="leonidaMapCanvas" aria-label="GTA VI Ingame-Karte mit Fundorten" />;
-}
-
-function SatellitePending() {
-  return (
-    <div className="satellitePending">
-      <div className="satellitePendingKicker">SATELLIT 2D</div>
-      <h3>Satellitenansicht in Vorbereitung</h3>
-      <p>
-        Die hochauflösende Leonida-Satellitenkarte, die derzeit in der Community kursiert,
-        hat keine eindeutig dokumentierte Freigabe zum Weiterhosten in LEONIDA.
-        Wir zeigen deshalb keine fremden Webseiten und spiegeln keine ungeklärten Bilddaten.
-      </p>
-      <span>Die Ansicht wird hier in LEONIDA ergänzt, sobald eine sauber nutzbare Bildquelle vorliegt.</span>
-    </div>
-  );
 }
 
 export default function LeonidaMapStudio({
@@ -551,6 +701,16 @@ export default function LeonidaMapStudio({
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<MapFilter>("all");
   const [selected, setSelected] = useState<MapEntry | null>(null);
+  const [activeGroups, setActiveGroups] = useState<Set<string>>(
+    () => new Set(MAP_CATEGORY_GROUPS.map(group => group.id)),
+  );
+  const toggleGroup = useCallback((id: string) => {
+    setActiveGroups(current => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }, []);
   const controlsRef = useRef<{
     zoomBy: (delta: number) => void;
     reset: () => void;
@@ -558,9 +718,19 @@ export default function LeonidaMapStudio({
   } | null>(null);
 
   const { entries, stats } = useMemo(() => buildMapEntries(locations, found), [locations, found]);
+  const groupCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const group of MAP_CATEGORY_GROUPS) {
+      counts.set(group.id, entries.filter(entry => entryInGroup(entry, group)).length);
+    }
+    return counts;
+  }, [entries]);
   const visibleEntries = useMemo(
-    () => filterMapEntries(entries, { query, filter }),
-    [entries, query, filter],
+    () => filterMapEntries(entries, { query, filter })
+      .filter(entry => MAP_CATEGORY_GROUPS.some(
+        group => activeGroups.has(group.id) && entryInGroup(entry, group),
+      )),
+    [entries, query, filter, activeGroups],
   );
   const searchResults = useMemo(
     () => (query.trim() ? visibleEntries.slice(0, 8) : []),
@@ -653,8 +823,7 @@ export default function LeonidaMapStudio({
           <button
             className={placingMarker ? "placeMarkerButton active" : "placeMarkerButton"}
             onClick={placingMarker ? cancelMarkerPlacement : startMarkerPlacement}
-            disabled={view === "satellite"}
-            title={view === "satellite" ? "Marker setzen ist in dieser Ansicht noch nicht verfügbar." : "Eigenen Marker auf der Karte platzieren"}
+            title="Eigenen Marker auf der Karte platzieren"
           >
             {placingMarker ? "Platzieren abbrechen" : "＋ Marker setzen"}
           </button>
@@ -679,7 +848,6 @@ export default function LeonidaMapStudio({
                 return;
               }
               setView(mapView.id as MapView);
-              if (mapView.id === "satellite") cancelMarkerPlacement();
               setMapError(null);
             }}
           >
@@ -703,21 +871,26 @@ export default function LeonidaMapStudio({
             value={query}
             onChange={event => setQuery(event.target.value)}
             placeholder="Name, Gebiet oder Kategorie …"
-            disabled={view === "satellite"}
           />
         </label>
         <label className="mapFilter">
           <span>Anzeigen</span>
-          <select value={filter} onChange={event => setFilter(event.target.value as MapFilter)} disabled={view === "satellite"}>
+          <select value={filter} onChange={event => setFilter(event.target.value as MapFilter)} >
             <option value="all">Alle Marker ({entries.length})</option>
             <option value="open">Nur offen</option>
             <option value="done">Nur gefunden</option>
             <option value="warnings">Nur mit Warnung</option>
-            <option value="confidence">Koordinaten-Sicherheit mittel / mittel-hoch</option>
+            <option value="confidence">Position nur ungefähr bekannt</option>
           </select>
         </label>
         <div className="mapToolbarInfo">
-          {visibleEntries.length} Marker sichtbar · {stats.goalCount} Completion-Ziele (Any-100-Deckel, {stats.eligibleCount} eligible) / {stats.catalogCount} Katalog · {stats.unmappedCount} Position offen
+          {visibleEntries.length} Marker auf der Karte · {stats.goalCount} Ziele für 100 % · {stats.unmappedCount} Fundorte noch ohne genaue Position
+        </div>
+        <div className="mapLegend" aria-label="Kartenlegende">
+          <span><i className="legendCluster">12</i> Kleines Symbol mit Zahl = mehrere Fundorte, antippen zoomt rein</span>
+          <span><i className="legendDot" /> Weißes Symbol = Kategorie des Fundorts, links filterbar</span>
+          <span><i className="legendDone" /> Grün = gefunden</span>
+          <span><i className="legendWarn" /> Gelbe Raute = Position noch unsicher</span>
         </div>
         {searchResults.length > 0 && (
           <div className="mapSearchResults">
@@ -739,8 +912,7 @@ export default function LeonidaMapStudio({
         </div>
       )}
       <div className="mapStudioViewport">
-        {view !== "satellite" && (
-          <MapCanvas
+        <MapCanvas
             key={focusTarget?.id ?? "all"}
             style={view}
             entries={focusTarget ? [] : visibleEntries}
@@ -752,16 +924,46 @@ export default function LeonidaMapStudio({
             onSelectEntry={setSelected}
             controlsRef={controlsRef}
           />
+        {!focusTarget && (
+          <nav className="mapCategoryRail" aria-label="Kategorien filtern">
+            <button
+              className={activeGroups.size === MAP_CATEGORY_GROUPS.length ? "active" : ""}
+              title="Alle Kategorien anzeigen"
+              aria-label="Alle Kategorien anzeigen"
+              onClick={() => setActiveGroups(new Set(MAP_CATEGORY_GROUPS.map(group => group.id)))}
+            >
+              <CategoryIcon icon="all" />
+              <small>Alle</small>
+              {activeGroups.size === MAP_CATEGORY_GROUPS.length && <i className="railDiamond" aria-hidden="true" />}
+            </button>
+            {MAP_CATEGORY_GROUPS.map(group => {
+              const count = groupCounts.get(group.id) ?? 0;
+              const soon = count === 0;
+              const active = activeGroups.has(group.id) && !soon;
+              return (
+                <button
+                  key={group.id}
+                  className={`${active ? "active" : ""}${soon ? " soon" : ""}`}
+                  title={soon ? `${group.label}: bald, noch keine Daten (0 Marker)` : `${group.label} (${count} Marker) ${active ? "ausblenden" : "einblenden"}`}
+                  aria-label={soon ? `${group.label}: bald, noch keine Daten` : `${group.label} ${active ? "ausblenden" : "einblenden"}`}
+                  aria-pressed={soon ? undefined : active}
+                  aria-disabled={soon || undefined}
+                  onClick={() => { if (!soon) toggleGroup(group.id); }}
+                >
+                  <CategoryIcon icon={group.icon} />
+                  <small>{soon ? "bald" : group.label}</small>
+                  {active && <i className="railDiamond" aria-hidden="true" />}
+                </button>
+              );
+            })}
+          </nav>
         )}
-        {view === "satellite" && <SatellitePending />}
-        {view !== "satellite" && (
-          <div className="mapZoomControls" role="group" aria-label="Karte zoomen">
+        <div className="mapZoomControls" role="group" aria-label="Karte zoomen">
             <button aria-label="Hineinzoomen" onClick={() => controlsRef.current?.zoomBy(0.6)}>＋</button>
             <button aria-label="Herauszoomen" onClick={() => controlsRef.current?.zoomBy(-0.6)}>−</button>
             <button aria-label="Ansicht zurücksetzen" onClick={() => controlsRef.current?.reset()}>⌂</button>
-          </div>
-        )}
-        {selectedLive && view !== "satellite" && (
+        </div>
+        {selectedLive && (
           <div className="mapEntryCard">
             <button className="mapEntryClose" aria-label="Fundort schließen" onClick={() => setSelected(null)}>×</button>
             <div className="draftEyebrow">{selectedLive.subcategory || selectedLive.category}</div>
@@ -769,12 +971,12 @@ export default function LeonidaMapStudio({
             <small>{selectedLive.region}</small>
             {selectedLive.warning && <span className="mapEntryWarning">{selectedLive.warning}</span>}
             <span>
-              {selectedLive.precision === "area" ? "Präzision: Gebiet (area)" : "Präzision: exakter Pin (exact)"}
-              {selectedLive.countsTowardGoal ? " · eligible fürs Completion-Ziel (Any-100-Deckel)" : " · zählt nicht zum Completion-Ziel"}
+              {selectedLive.precision === "area" ? "Position: ungefähres Gebiet" : "Position: genauer Punkt"}
+              {selectedLive.countsTowardGoal ? " · zählt für die 100 %" : " · zählt nicht für die 100 %"}
             </span>
-            {selectedLive.coordinateConfidence && <span>Koordinaten-Sicherheit: {selectedLive.coordinateConfidence}</span>}
+            {selectedLive.coordinateConfidence && <span>Wie sicher die Position ist: {selectedLive.coordinateConfidence}</span>}
             {selectedLive.coordinateMatchMethod && <span>Zuordnung: {selectedLive.coordinateMatchMethod}</span>}
-            {selectedLive.duplicateNote && <span>Duplikat-/Merge-Vorschlag (nicht ausgeführt): {selectedLive.duplicateNote}</span>}
+            {selectedLive.duplicateNote && <span>Möglicher Doppel-Eintrag (noch nicht zusammengeführt): {selectedLive.duplicateNote}</span>}
             {(selectedLive.coordinateSourceName || selectedLive.coordinateSource) && (
               <span>Koordinatenquelle: {selectedLive.coordinateSourceName || selectedLive.coordinateSource}</span>
             )}
@@ -810,7 +1012,7 @@ export default function LeonidaMapStudio({
         <div className="mapCredits">
           <b>Kartendaten & Lizenzen</b>
           {MAP_ATTRIBUTION.map(line => <span key={line}>{line}</span>)}
-          <span>Satellit 2D: Freigabe für eine eigene Bildkachel-Auslieferung wird noch geklärt.</span>
+          <span>Satellit 2D: stilisierte Satelliten-Ansicht aus eigenen Kartendaten, keine echten Satellitenbilder und keine fremden Bilddaten.</span>
           <span>Ingame-Karte, GTA-V-Style und Atlas-2D/3D werden unter unserer eigenen LEONIDA-Domain bereitgestellt. Keine fremden Karten-Webseiten, keine Karten-iFrames, keine externen Tile-Server.</span>
         </div>
         {markers.length > 0 && (
